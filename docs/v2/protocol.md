@@ -1,0 +1,27 @@
+# V2 experiment protocol
+
+This follow-up asks which parts of supervised fine-tuning improve tool-augmented reasoning, and when group-relative updates add value after supervision. The V1 comparisons and weights are historical inputs. Diagnostic work on V1 is retrospective.
+
+## Data and selection
+
+Generate 500 training tasks and 50 validation tasks in each of eight families. Generate two disjoint sets of 50 test tasks per family. The in-distribution test uses the training workflow with fresh data and wording. The out-of-distribution test changes both the input or presentation regime and a workflow rule. Each final test set contains 400 items. Record the seed, split hashes, group labels and frozen reference answers. The task text alone reaches the model. References and reference call plans stay on the scoring side of the runner.
+
+Use training-only demonstrations. Only training and validation may guide prompting, reward design, hyperparameters, run length and model selection. Freeze the test data before fitting. The test runner may read references for scoring after inference; the training code must have no test-data option. Record the selected settings and task IDs before each held-out run. An infrastructure retry uses the identical settings. Explore unexpected test failures after the final run, without replacing the reported scores.
+
+## Baselines and attribution
+
+Measure exact task and field accuracy, strict output conformance, tool uptake, semantic steps, generated tokens and wall-clock time. Compare matched conditions on identical task IDs. Use the same generation budget for thinking and non-thinking within each comparison, and report budget exhaustion. Evaluate a deterministic typed-input solver as a benchmark check. It receives the intended workflow and computes using the public tools; the model only receives the prompt.
+
+Use the V1 six-arm comparison as the starting point. Regrade the saved answers from raw turns rather than trusting the saved verdict. On validation, compare explicit units and instructions, a verified tool transcript, the thinking switch and grammar-constrained answer generation. A relaxed parse of existing responses estimates recoverable formatting failures. Supplying correct tool observations estimates what the model can extract and conclude given correct inputs. The gap between those conditions does not identify a unique additive contribution because prompt changes can affect multiple behaviors.
+
+Evaluate the available untuned Qwen3 variants with exactly the same prompts and budgets as the matching 0.6B baseline. Report model revision, weight precision, hardware, successful solutions, per-task latency and output tokens. Report valid tool arguments separately from schema validity. Use native full precision for the primary model-size comparison when it fits in memory.
+
+## GRPO diagnosis
+
+Reconstruct V1 reward/gradient statistics before designing the follow-up. Probe the same training prompts from the same SFT initialization with shared draws for comparing four versus eight rollouts. Compare default versus wider sampling on the same prompts. Score each rollout with the original grade-based reward and with partial semantic credit from the independent call plan. Track exact duplicate trajectories, reward ties, all-correct and all-incorrect groups, semantic credit and clipping. An increase in variance is useful only if it identifies meaningful improvements in behavior.
+
+Include continued supervision from the same initialization. Expose learning rate, rollout count, sampling, curriculum, KL coefficient and training duration; advance training configurations using validation evidence and record unrun configurations explicitly. Pilot on the M2 Pro and run additional seeds and longer arms when feasible. Report actual optimizer steps, rollouts, token counts, checkpoint hashes, and wall time. A single training seed supports a comparison of the resulting checkpoints. Task bootstrap intervals do not capture seed-to-seed variability.
+
+## Analysis and publication
+
+Resample paired tasks within family and distribution buckets for 95% intervals on accuracy differences. Report the denominator and all failed attempts. Use the same task panel for a comparison and report full-split and preselected-panel results separately. Archive traces, settings, data fingerprints, and released checkpoint weights. Independently regrade from raw turns and check that any grading mismatch is explained. Report discrepancies and negative experiments. Use local hardware and standard free public runners.
