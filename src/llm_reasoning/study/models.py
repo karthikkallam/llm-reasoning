@@ -79,6 +79,41 @@ def checkpoint_dir(size: str, local: Path | None) -> Path:
     return local
 
 
+def checkpoint_dtype(device: str):
+    import torch
+
+    if device == "cpu":
+        return torch.float32
+    if device == "cuda" and not torch.cuda.is_bf16_supported():
+        return torch.float16
+    return torch.bfloat16
+
+
+def load_checkpoint_weights(path: Path, device: str, *, quantize: bool = False):
+    from transformers import AutoModelForCausalLM, BitsAndBytesConfig
+
+    dtype = checkpoint_dtype(device)
+    options = {}
+    if quantize:
+        if device != "cuda":
+            raise ValueError("The QLoRA profile requires a compatible CUDA device.")
+        options["quantization_config"] = BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_use_double_quant=True,
+            bnb_4bit_compute_dtype=dtype,
+        )
+    return AutoModelForCausalLM.from_pretrained(
+        path,
+        dtype=dtype,
+        device_map={"": device},
+        use_safetensors=True,
+        trust_remote_code=False,
+        local_files_only=True,
+        **options,
+    )
+
+
 def answer_schema(task: Task) -> dict:
     field_types = {"number": "number", "integer": "integer", "boolean": "boolean"}
     shape = {}
@@ -163,7 +198,6 @@ class StudyBackend:
         weight_int8: bool = False,
     ) -> None:
         import torch
-        from transformers import AutoModelForCausalLM
 
         from ..backends import load_tokenizer
 
@@ -172,27 +206,12 @@ class StudyBackend:
             raise ValueError("Dynamic INT8 runs on CPU. Choose --device cpu.")
         if self.device == "cpu":
             torch.set_num_threads(min(torch.get_num_threads(), 6))
-        self.dtype = (
-            torch.float32
-            if self.device == "cpu"
-            else torch.float16
-            if self.device == "cuda" and not torch.cuda.is_bf16_supported()
-            else torch.bfloat16
-        )
+        self.dtype = checkpoint_dtype(self.device)
         if tokenizer is None or model is None:
             model_path = checkpoint_dir(size, model_path)
         self.tokenizer = tokenizer if tokenizer is not None else load_tokenizer(model_path)
         self.model = (
-            model
-            if model is not None
-            else AutoModelForCausalLM.from_pretrained(
-                model_path,
-                dtype=self.dtype,
-                device_map={"": self.device},
-                use_safetensors=True,
-                trust_remote_code=False,
-                local_files_only=True,
-            )
+            model if model is not None else load_checkpoint_weights(model_path, self.device)
         )
         if adapter is not None:
             from peft import PeftConfig, PeftModel

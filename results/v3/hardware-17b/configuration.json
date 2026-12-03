@@ -1,0 +1,39 @@
+{
+  "base_model": "Qwen/Qwen3-1.7B",
+  "base_revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "dataset_sha256": "ab25281b6e468612ee73ef6e6fd218d910d745740fc28b791e8c3a83a743da9a",
+  "initial_adapter_sha256": null,
+  "phase": "sft",
+  "settings": {
+    "accumulation": 1,
+    "batch": 1,
+    "checkpointing": true,
+    "examples_per_family": 2,
+    "learning_rate": 8e-05,
+    "max_length": 4096,
+    "qlora": false,
+    "save_steps": 1,
+    "seed": 42,
+    "steps": 2,
+    "trajectory": "tools",
+    "wandb": false
+  },
+  "task_ids": [
+    "train-audit-412",
+    "train-audit-319",
+    "train-exposure-009",
+    "train-exposure-142",
+    "train-hypothesis-091",
+    "train-hypothesis-044",
+    "train-lookahead-403",
+    "train-lookahead-259",
+    "train-options-173",
+    "train-options-488",
+    "train-revision-235",
+    "train-revision-134",
+    "train-sharpe-307",
+    "train-sharpe-186",
+    "train-volatility-164",
+    "train-volatility-379"
+  ]
+}

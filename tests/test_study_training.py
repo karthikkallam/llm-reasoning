@@ -12,6 +12,7 @@ from llm_reasoning.study.calculators import STUDY_SCHEMAS
 from llm_reasoning.study.environment import StudyEnvironment
 from llm_reasoning.study.evaluate import CONDITIONS, feed_recovery
 from llm_reasoning.study.rewards import invalid_calls
+from llm_reasoning.study.supervision import encode_supervision
 from llm_reasoning.training import TrainingRun
 
 pytestmark = pytest.mark.training
@@ -82,6 +83,23 @@ def _tiny_tokenizer():
 {%- if add_generation_prompt %}{{ "[assistant] " }}{% endif %}
 """.strip()
     return tokenizer
+
+
+def test_grounded_supervision_masks_the_verified_prefix_for_final_only_examples():
+    benchmark = StudyBenchmark()
+    tokenizer = _tiny_tokenizer()
+    records = train.supervised_records(benchmark, train.training_rows(benchmark, 4), "grounded")
+    encoded, totals = encode_supervision(records, tokenizer, 4096)
+    assert totals["final_only_records"] == 8
+    for example, tokens in zip(records, encoded, strict=True):
+        expected = tokenizer.convert_tokens_to_ids("[answer]")
+        labels = tokens["labels"]
+        assert expected in labels
+        call = tokenizer.convert_tokens_to_ids("[call]")
+        assert (call in labels) is not example["final_only"]
+        assert tokenizer.convert_tokens_to_ids("[tool]") not in labels
+    with pytest.raises(ValueError, match="tokens, limit"):
+        encode_supervision(records, tokenizer, 1)
 
 
 def test_real_trainer_masks_prompts_updates_lora_and_reloads(tmp_path, monkeypatch):

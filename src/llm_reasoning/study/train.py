@@ -11,14 +11,18 @@ from pathlib import Path
 import numpy as np
 
 from ..agent import messages_for
-from ..backends import MODEL_ID, MODEL_REVISION, load_model, load_tokenizer
+from ..backends import load_model, load_tokenizer
 from ..dataset import digest_file, write_json
 from ..training import TrainingRun, _serializable, _setup
 from .benchmark import ROOT, StudyBenchmark, StudyRow
 from .calculators import STUDY_SCHEMAS
 from .evaluate import CONDITIONS, answer_for_training, demonstration
+from .models import CHECKPOINTS, checkpoint_dir, load_checkpoint_weights
+from .supervision import annotate_calls, encode_supervision, rounded_target
 
 DATA_SEED = 91643
+TRAJECTORIES = ("mixed", "direct", "tools", "grounded")
+LORA_PROFILES = ("query-value", "all-linear")
 
 
 @dataclass(frozen=True)
@@ -32,6 +36,7 @@ class SFTSettings:
     learning_rate: float = 8e-5
     max_length: int = 4096
     trajectory: str = "mixed"
+    lora_profile: str = "query-value"
     checkpointing: bool = True
     wandb: bool = True
 
@@ -70,38 +75,63 @@ def supervised_records(
     schemas = json.dumps(STUDY_SCHEMAS, ensure_ascii=False)
     examples = []
     for index, row in enumerate(rows):
-        tools = trajectory == "tools" or (
+        tools = trajectory in {"tools", "grounded"} or (
             trajectory == "mixed" and (index % 2 == 0 or row.family == "revision")
         )
         if row.family == "revision" and not tools:
             continue
         system = CONDITIONS["tools" if tools else "strong"].system
         messages = messages_for(row.public(), tools, system=system)
-        answer = answer_for_training(references[row.id])
-        trace = demonstration(row.prompt, procedures[row.id].events if tools else (), answer)
-        examples.append(
-            {
-                "messages": [*messages, *trace[1:]],
-                "tools": schemas if tools else "[]",
-                "chat_template_kwargs": {"enable_thinking": False},
-            }
+        reference = references[row.id]
+        answer = (
+            rounded_target(row, reference)
+            if trajectory == "grounded"
+            else answer_for_training(reference)
         )
+        events = procedures[row.id].events if tools else ()
+        trace = demonstration(row.prompt, events, answer)
+        example = {
+            "id": row.id,
+            "messages": messages,
+            "tools": schemas if tools else "[]",
+            "chat_template_kwargs": {"enable_thinking": False},
+            "final_only": False,
+        }
+        if trajectory == "grounded":
+            annotate_calls(trace, events)
+            example["final_only"] = index % 4 == 3
+        messages.extend(trace[1:])
+        examples.append(example)
     return examples
 
 
 def _load_policy(
-    model_path: Path | None, device: str, initializer: Path | None, quantize: bool = False
+    model_path: Path | None,
+    device: str,
+    initializer: Path | None,
+    quantize: bool = False,
+    model_size: str = "0.6b",
 ):
     from peft import PeftConfig, PeftModel, prepare_model_for_kbit_training
 
-    base = load_model(model_path, device, quantize=quantize)
+    checkpoint = CHECKPOINTS[model_size]
+    if initializer is not None:
+        config = PeftConfig.from_pretrained(str(initializer))
+        if (
+            config.base_model_name_or_path != checkpoint.model
+            or config.revision != checkpoint.revision
+        ):
+            raise ValueError(
+                f"The initialization adapter must match {checkpoint.model} at its pinned revision."
+            )
+    if model_size == "0.6b":
+        base = load_model(model_path, device, quantize=quantize)
+    else:
+        base = load_checkpoint_weights(model_path, device, quantize=quantize)
     if quantize:
         base = prepare_model_for_kbit_training(base)
     if initializer is None:
         return base
-    config = PeftConfig.from_pretrained(str(initializer))
-    if config.base_model_name_or_path != MODEL_ID or config.revision != MODEL_REVISION:
-        raise ValueError("The initialization adapter must match the pinned Qwen3-0.6B checkpoint.")
     return PeftModel.from_pretrained(base, str(initializer), is_trainable=True)
 
 
@@ -112,13 +142,16 @@ def _run_settings(
     benchmark: StudyBenchmark,
     initializer: Path | None,
     task_ids: list[str],
+    *,
+    model_size: str = "0.6b",
 ) -> dict:
+    checkpoint = CHECKPOINTS[model_size]
     metadata = {
         "phase": phase,
         "settings": settings,
         "dataset_sha256": benchmark.fingerprint,
-        "base_model": MODEL_ID,
-        "base_revision": MODEL_REVISION,
+        "base_model": checkpoint.model,
+        "base_revision": checkpoint.revision,
         "initial_adapter_sha256": digest_file(initializer / "adapter_model.safetensors")
         if initializer
         else None,
@@ -141,6 +174,12 @@ def _run_settings(
     return metadata
 
 
+def pin_adapter(model, metadata: dict) -> None:
+    for config in model.peft_config.values():
+        config.base_model_name_or_path = metadata["base_model"]
+        config.revision = metadata["base_revision"]
+
+
 def _save_result(
     run: TrainingRun, trainer, tokenizer, metadata: dict, *, device: str, runtime: float
 ) -> dict:
@@ -148,9 +187,7 @@ def _save_result(
     import wandb
 
     adapter = run.output / "adapter"
-    for config in trainer.model.peft_config.values():
-        config.base_model_name_or_path = MODEL_ID
-        config.revision = MODEL_REVISION
+    pin_adapter(trainer.model, metadata)
     trainer.model.save_pretrained(adapter, safe_serialization=True, selected_adapters=["default"])
     tokenizer.save_pretrained(adapter)
     summary = {
@@ -177,6 +214,7 @@ def train_sft(
     *,
     qlora: bool = False,
     task_ids: list[str] | None = None,
+    model_size: str = "0.6b",
 ) -> dict:
     import torch
     from datasets import Dataset
@@ -190,18 +228,31 @@ def train_sft(
         if task_ids is None
         else training_by_id(benchmark, task_ids)
     )
+    run_settings = {**asdict(settings), "qlora": qlora}
+    if settings.lora_profile == "query-value":
+        del run_settings["lora_profile"]
+    model_path = (
+        run.model_path if model_size == "0.6b" else checkpoint_dir(model_size, run.model_path)
+    )
+    tokenizer = load_tokenizer(model_path)
+    examples = supervised_records(benchmark, rows, settings.trajectory)
+    verified_labels = settings.trajectory == "grounded" or model_size != "0.6b"
+    if verified_labels:
+        examples, totals = encode_supervision(examples, tokenizer, settings.max_length)
+        run_settings["supervision"] = totals
     metadata = _run_settings(
         run,
         "sft",
-        {**asdict(settings), "qlora": qlora},
+        run_settings,
         benchmark,
         initializer,
         [row.id for row in rows if settings.trajectory != "direct" or row.family != "revision"],
+        model_size=model_size,
     )
     set_seed(settings.seed)
-    tokenizer = load_tokenizer(run.model_path)
-    model = _load_policy(run.model_path, device, initializer, qlora)
-    records = supervised_records(benchmark, rows, settings.trajectory)
+    model = _load_policy(model_path, device, initializer, qlora, model_size)
+    dataset = Dataset.from_list(examples)
+    del examples
     arguments = SFTConfig(
         output_dir=str(run.output),
         seed=settings.seed,
@@ -214,7 +265,7 @@ def train_sft(
         activation_checkpointing=settings.checkpointing,
         activation_checkpointing_kwargs={"use_reentrant": False},
         max_length=settings.max_length,
-        assistant_only_loss=True,
+        assistant_only_loss=not verified_labels,
         bf16=device == "cuda" and torch.cuda.is_bf16_supported(),
         use_cpu=device == "cpu",
         dataloader_pin_memory=device == "cuda",
@@ -227,14 +278,16 @@ def train_sft(
         report_to=["wandb"] if settings.wandb else [],
         run_name=run.output.name,
     )
+    wide_lora = settings.lora_profile == "all-linear"
+    rank = 16 if wide_lora else 8
     lora = (
         None
         if initializer
         else LoraConfig(
-            r=8,
-            lora_alpha=16,
+            r=rank,
+            lora_alpha=rank * 2,
             lora_dropout=0.05,
-            target_modules=["q_proj", "v_proj"],
+            target_modules="all-linear" if wide_lora else ["q_proj", "v_proj"],
             bias="none",
             task_type="CAUSAL_LM",
         )
@@ -242,12 +295,13 @@ def train_sft(
     trainer = SFTTrainer(
         model=model,
         args=arguments,
-        train_dataset=Dataset.from_list(records),
+        train_dataset=dataset,
         processing_class=tokenizer,
         peft_config=lora,
     )
-    if len(trainer.train_dataset) != len(records):
+    if len(trainer.train_dataset) != len(dataset):
         raise ValueError("At least one conversation has no usable assistant labels.")
+    pin_adapter(trainer.model, metadata)
     start = time.perf_counter()
     trainer.train(resume_from_checkpoint=str(run.resume) if run.resume else None)
     return _save_result(
@@ -264,6 +318,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--benchmark", type=Path, default=ROOT)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--model", choices=CHECKPOINTS, default="0.6b")
     parser.add_argument("--model-path", type=Path)
     parser.add_argument("--initializer", type=Path)
     parser.add_argument("--resume", type=Path)
@@ -278,13 +333,26 @@ def main() -> None:
     parser.add_argument("--steps", type=int, default=-1)
     parser.add_argument("--save-steps", type=int, default=10)
     parser.add_argument("--learning-rate", type=float, default=8e-5)
-    parser.add_argument("--trajectory", choices=("mixed", "direct", "tools"), default="mixed")
+    parser.add_argument("--max-length", type=int, default=4096)
+    parser.add_argument("--trajectory", choices=TRAJECTORIES, default="mixed")
+    parser.add_argument("--lora-profile", choices=LORA_PROFILES, default="query-value")
     parser.add_argument("--checkpointing", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--qlora", action="store_true")
     parser.add_argument("--wandb", action=argparse.BooleanOptionalAction, default=True)
     args = parser.parse_args()
-    if min(args.batch, args.accumulation, args.save_steps, args.examples_per_family) < 1:
-        parser.error("Batch, accumulation, save interval and examples must be positive.")
+    if (
+        min(
+            args.batch,
+            args.accumulation,
+            args.save_steps,
+            args.examples_per_family,
+            args.max_length,
+        )
+        < 1
+    ):
+        parser.error(
+            "Batch, accumulation, save interval, examples and sequence length must be positive."
+        )
     run = TrainingRun(args.output, args.model_path, args.device, resume=args.resume)
     settings = SFTSettings(
         examples_per_family=args.examples_per_family,
@@ -294,7 +362,9 @@ def main() -> None:
         steps=args.steps,
         save_steps=args.save_steps,
         learning_rate=args.learning_rate,
+        max_length=args.max_length,
         trajectory=args.trajectory,
+        lora_profile=args.lora_profile,
         checkpointing=args.checkpointing,
         wandb=args.wandb,
     )
@@ -305,6 +375,7 @@ def main() -> None:
         args.initializer,
         qlora=args.qlora,
         task_ids=json.loads(args.task_list.read_text())["task_ids"] if args.task_list else None,
+        model_size=args.model,
     )
     print(f"{result['optimizer_steps']} steps, adapter SHA-256 {result['adapter_sha256']}")
 

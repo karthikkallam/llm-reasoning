@@ -1,0 +1,76 @@
+{
+  "adapter_sha256": "8030beb777e407d547b932d670ca269c8dc93bb8bbbbafee65bd2a859b8d22b2",
+  "base_model": "Qwen/Qwen3-1.7B",
+  "base_revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "dataset_sha256": "ab25281b6e468612ee73ef6e6fd218d910d745740fc28b791e8c3a83a743da9a",
+  "device": "mps",
+  "history": [
+    {
+      "entropy": 0.014592785388231277,
+      "epoch": 0.0625,
+      "grad_norm": 3.011646270751953,
+      "learning_rate": 8e-05,
+      "loss": 1.0018845796585083,
+      "mean_token_accuracy": 0.9222221970558167,
+      "num_tokens": 2233.0,
+      "step": 1
+    },
+    {
+      "entropy": 0.014631985686719418,
+      "epoch": 0.125,
+      "grad_norm": 2.718561887741089,
+      "learning_rate": 4e-05,
+      "loss": 0.8749702572822571,
+      "mean_token_accuracy": 0.9176954627037048,
+      "num_tokens": 4578.0,
+      "step": 2
+    },
+    {
+      "epoch": 0.125,
+      "step": 2,
+      "total_flos": 38757778698240.0,
+      "train_loss": 0.9384274184703827,
+      "train_runtime": 26.1758,
+      "train_samples_per_second": 0.076,
+      "train_steps_per_second": 0.076
+    }
+  ],
+  "initial_adapter_sha256": null,
+  "optimizer_steps": 2,
+  "phase": "sft",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "settings": {
+    "accumulation": 1,
+    "batch": 1,
+    "checkpointing": true,
+    "examples_per_family": 2,
+    "learning_rate": 8e-05,
+    "max_length": 4096,
+    "qlora": false,
+    "save_steps": 1,
+    "seed": 42,
+    "steps": 2,
+    "trajectory": "tools",
+    "wandb": false
+  },
+  "task_ids": [
+    "train-audit-412",
+    "train-audit-319",
+    "train-exposure-009",
+    "train-exposure-142",
+    "train-hypothesis-091",
+    "train-hypothesis-044",
+    "train-lookahead-403",
+    "train-lookahead-259",
+    "train-options-173",
+    "train-options-488",
+    "train-revision-235",
+    "train-revision-134",
+    "train-sharpe-307",
+    "train-sharpe-186",
+    "train-volatility-164",
+    "train-volatility-379"
+  ],
+  "torch": "2.15.0",
+  "wall_seconds_this_invocation": 26.35943333400064
+}

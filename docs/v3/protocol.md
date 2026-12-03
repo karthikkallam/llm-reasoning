@@ -8,7 +8,7 @@ Fit on the original 4,000 training cases. Select recipes and checkpoints on the 
 
 Start with Qwen3-1.7B on the M2 Pro. Measure an actual optimizer update, peak memory, sample throughput, and successful checkpoint save and reload. Use a training ladder with balanced family coverage. Compare standard transcripts with grounded tool-call notes and final-only supervision on matched training cases. Evaluate on the same 32 validation tasks for pilot decisions and a separate balanced 128-task validation panel for checkpoint selection. Rank by exact solutions, then correct fields, then median latency. Scale the viable recipe toward at least 1,024 distinct cases, with checkpoints throughout the run. Record any memory-related limit on the final run size.
 
-The grounded trajectories supervise short tool-call notes that carry units and values across calls. A subset has loss only on the final answer after a verified tool prefix. Every final answer uses the existing JSON contract. All of these examples come from the training split and use checked calculations. Track the number of unique tasks, how many labeled answer tokens reach the optimizer, and actual cumulative tokens so annotation and exposure costs are visible.
+The grounded trajectories supervise short tool-call notes that carry units and values across calls. A subset has loss only on the final answer after a verified tool prefix. The final targets use the existing JSON contract and shorter numerical precision checked against the task tolerance. All examples come from the training split. Record unique tasks, supervised tokens, and total tokens so annotation and exposure costs are visible.
 
 ## Comparisons
 

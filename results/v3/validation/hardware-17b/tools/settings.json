@@ -1,0 +1,45 @@
+{
+  "adapter_sha256": "8030beb777e407d547b932d670ca269c8dc93bb8bbbbafee65bd2a859b8d22b2",
+  "checkpoint": {
+    "files": {
+      "model-00001-of-00002.safetensors": "169ad53ec313c3a34b06c0809216e4fc072cce444a5d4ff2b59690d064130ed5",
+      "model-00002-of-00002.safetensors": "912becff8d60672aa8628ef08c05898d9adf17c2ad4ae3caf99b065622fdeff9"
+    },
+    "model": "Qwen/Qwen3-1.7B",
+    "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e"
+  },
+  "condition": {
+    "constrained": false,
+    "observations": false,
+    "shots": false,
+    "strong": true,
+    "thinking": false,
+    "tools": true
+  },
+  "dataset_sha256": "ab25281b6e468612ee73ef6e6fd218d910d745740fc28b791e8c3a83a743da9a",
+  "device": "mps",
+  "dtype": "torch.bfloat16",
+  "parameters": 1722180608,
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "precision": "torch.bfloat16",
+  "sampling": {
+    "temperature": 0.7,
+    "top_k": 20,
+    "top_p": 0.8
+  },
+  "seed": 42,
+  "split": "validation",
+  "suite": "v2",
+  "system": "You are checking a quantitative research result. Use the conventions in this question. Check the frequency, units, sign, and whether an input is available at the time it is used. Keep full precision through intermediate calculations. Compare the final numbers with the specified threshold or rule before answering. Return exactly one JSON object with an \"answers\" object containing only the exact requested keys and correctly typed values. If a calculator applies, use it with every required argument. Match time scales and units; do not use a default that conflicts with the question. Use intermediate results to build later calls when needed. Check each tool result and use error feedback to correct inputs.",
+  "task_ids": [
+    "validation-audit-018",
+    "validation-exposure-020",
+    "validation-hypothesis-042",
+    "validation-lookahead-026",
+    "validation-options-018",
+    "validation-revision-044",
+    "validation-sharpe-030",
+    "validation-volatility-009"
+  ],
+  "token_budget": 640
+}
