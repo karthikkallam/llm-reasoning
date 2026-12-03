@@ -20,7 +20,7 @@ from .audit_v1 import v1_plans
 from .benchmark import HOLDOUT_ROOT, ROOT, StudyBenchmark, _same_observation
 from .evaluate import feed_recovery, plan_from_events
 from .models import answer_text
-from .trace import answer_from_trace, call_metrics, independently_grade
+from .trace import answer_from_trace, call_metrics, independently_grade, relaxed_answer
 from .workflow import workflow_metrics
 
 
@@ -74,6 +74,13 @@ def regrade(settings: dict, trials: Sequence[dict]) -> int:
             raise ValueError(f"Saved answer disagrees with trace for {task.id}.")
         if (answer is not None and submission_matches_task(task, answer)) != trial["strict_format"]:
             raise ValueError(f"Saved format verdict disagrees with trace for {task.id}.")
+        if suite == "v3":
+            relaxed = False
+            if answer is None and turns and not turns[-1]["calls"]:
+                recovered = relaxed_answer(task, turns[-1]["content"])
+                relaxed = independently_grade(task, references[task.id], recovered)["success"]
+            if (grade["success"] or relaxed) != trial["relaxed_success"]:
+                raise ValueError(f"Saved relaxed verdict disagrees with trace for {task.id}.")
         events = [Invocation.model_validate(item) for item in trial["attempt"]["invocations"]]
         procedure = procedures.get(task.id)
         semantic = None
@@ -92,6 +99,17 @@ def regrade(settings: dict, trials: Sequence[dict]) -> int:
                 for turn, item in enumerate(turns)
                 for call in item["calls"]
             }
+            if len(calls) != sum(len(turn["calls"]) for turn in turns):
+                raise ValueError(f"Trace contains duplicate call IDs for {task.id}.")
+            if [event.call.id for event in events] != list(calls)[: len(events)]:
+                raise ValueError(
+                    f"Invocation order differs from the model's call order for {task.id}."
+                )
+            if len(events) != len(calls) and trial["attempt"]["stop"] not in {
+                "submitted",
+                "tool_limit",
+            }:
+                raise ValueError(f"Trace omitted an invocation for {task.id}.")
             for event in events:
                 if event.call.model_dump() != calls[event.call.id][1]:
                     raise ValueError(f"Invocation differs from the model's call for {task.id}.")

@@ -46,6 +46,19 @@ def test_published_v2_tool_audit_detects_a_changed_argument_count():
         regrade(settings, trials)
 
 
+def test_v3_audit_detects_reordered_invocations():
+    settings, trials = load_run(Path("results/v3/validation/pilot-tools-42/tools"))
+    assert regrade(settings, trials) == len(trials)
+    trial = next(
+        row
+        for row in trials
+        if row["family"] != "revision" and len(row["attempt"]["invocations"]) > 1
+    )
+    trial["attempt"]["invocations"].reverse()
+    with pytest.raises(ValueError, match="Invocation order"):
+        regrade(settings, [trial])
+
+
 def test_exact_paired_test_counts_only_disagreements():
     baseline = [
         {"id": str(index), "family": "revision", "distribution": "id", "grade": {"success": False}}

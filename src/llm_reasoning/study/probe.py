@@ -10,7 +10,7 @@ from ..dataset import Benchmark, digest_file, write_json
 from ..grading import Grade
 from ..tools import Invocation
 from .audit_v1 import v1_plans
-from .benchmark import StudyBenchmark
+from .benchmark import HOLDOUT_ROOT, ROOT, StudyBenchmark
 from .calculators import STUDY_SCHEMAS
 from .evaluate import CONDITIONS, StudyCase, plan_from_events, run_case
 from .models import CHECKPOINTS, DEFAULT_SAMPLING, Sampling, StudyBackend
@@ -33,7 +33,7 @@ def cases_for(suite: str, per_family: int) -> tuple[list[StudyCase], str]:
             for row in by_family[family][5 : 5 + per_family]:
                 cases.append(StudyCase(row, gold[row.id], plans[row.id]))
     else:
-        benchmark = StudyBenchmark()
+        benchmark = StudyBenchmark(HOLDOUT_ROOT if suite == "v3" else ROOT)
         plans = benchmark.procedures("train")
         gold = benchmark.references("train")
         for row in training_rows(benchmark, per_family):

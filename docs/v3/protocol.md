@@ -10,6 +10,8 @@ Start with Qwen3-1.7B on the M2 Pro. Measure an actual optimizer update, peak me
 
 The grounded trajectories supervise short tool-call notes that carry units and values across calls. A subset has loss only on the final answer after a verified tool prefix. The final targets use the existing JSON contract and shorter numerical precision checked against the task tolerance. All examples come from the training split. Record unique tasks, supervised tokens, and total tokens so annotation and exposure costs are visible.
 
+The 24 GB CUDA pilot made a one-epoch fit on 1,536 cases practical. Use 192 unique cases per family, batch size one, and four microbatches per optimizer update. Save every 64 updates. Compare the 128-, 256-, and 384-update snapshots on the 128-task validation panel. These checkpoints see successive portions of the same shuffled epoch. Select the strongest validation score with the ranking above and keep each checkpoint identity. If the run ends early, retain verified checkpoints and record the delivered exposure.
+
 ## Comparisons
 
 - Compare the selected 1.7B adapter with upstream 1.7B and 4B on identical task IDs, tool schemas, demonstration policy, decoding, and token limits. Evaluate options for the common prompt and decoding on validation. Report exact accuracy, fields, in-distribution and OOD counts, model tokens, latency, solved tasks per minute, and training time.

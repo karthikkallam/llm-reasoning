@@ -1,0 +1,56 @@
+{
+  "upstream": {
+    "completed": 8,
+    "correct_fields": 0,
+    "feed_recovery": {
+      "eligible": 1,
+      "received_feedback": true,
+      "recovered": true,
+      "retrieved": true
+    },
+    "fields": 24,
+    "generated_tokens": 2299,
+    "median_seconds": 165.72892446200004,
+    "p95_seconds": 199.33276503045005,
+    "prompt_tokens": 42195,
+    "relaxed_solved": 0,
+    "semantic_counts": {
+      "calls": 22,
+      "complete_arguments": 94,
+      "correct_arguments": 50,
+      "correct_numbers": 48,
+      "correct_steps": 5,
+      "correct_units": 10,
+      "expected_arguments": 120,
+      "expected_numbers": 116,
+      "expected_steps": 15,
+      "expected_units": 18,
+      "schema_valid_calls": 13,
+      "selected_steps": 12,
+      "valid_calls": 10
+    },
+    "solutions_given_expected_steps_correct": 0,
+    "solved": 0,
+    "stops": {
+      "final": 1,
+      "tool_limit": 7
+    },
+    "strict_format": 0,
+    "tasks": 8,
+    "tasks_with_expected_steps_correct": 1,
+    "total_seconds": 1205.890492017,
+    "workflow_counts": {
+      "available_dependencies": 4,
+      "available_observation_fields": 9,
+      "correct_observation_fields": 0,
+      "correct_source_handoffs": 3,
+      "expected_dependencies": 8,
+      "expected_observation_fields": 18,
+      "observable_dependencies": 3,
+      "observation_consistent_fields": 0,
+      "observation_handoffs": 3,
+      "ordered_dependencies": 4,
+      "submitted_observation_fields": 0
+    }
+  }
+}
