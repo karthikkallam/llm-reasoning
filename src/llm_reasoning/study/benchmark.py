@@ -19,6 +19,8 @@ from .calculators import QuoteFeed, StudyEpisode
 
 ROOT = Path("data/v2")
 SEED = 20261203
+HOLDOUT_ROOT = Path("data/v3")
+HOLDOUT_SEED = 2026120303
 PER_FAMILY: dict[Split, int] = {"train": 500, "validation": 50, "test": 100}
 FAMILIES = {
     "volatility": (problems.volatility, "daily_annual_risk", "weekly_monthly_risk"),
@@ -48,20 +50,37 @@ class Procedure(Contract):
 
 
 class StudyManifest(Contract):
-    version: Literal[2]
+    version: Literal[2, 3]
     seed: int
     counts: dict[Split, dict[Distribution, int]]
     files: dict[str, str]
+    source_sha256: str | None = None
 
 
 class StudyBenchmark:
-    def __init__(self, root: Path = ROOT) -> None:
+    def __init__(self, root: Path = ROOT, *, source: Path = ROOT) -> None:
         self.root = root
         raw = (root / "manifest.json").read_bytes()
         self.manifest = StudyManifest.model_validate_json(raw)
         self.fingerprint = hashlib.sha256(raw).hexdigest()
+        self.source = None
+        if self.manifest.version == 3:
+            if root.resolve() == source.resolve():
+                raise ValueError("A holdout's source must be the separate V2 corpus.")
+            inherited = StudyBenchmark(source, source=source)
+            if (
+                inherited.manifest.version != 2
+                or inherited.fingerprint != self.manifest.source_sha256
+            ):
+                raise ValueError("The holdout requires its exact frozen V2 source corpus.")
+            for split in ("train", "validation"):
+                if inherited.manifest.counts[split] != self.manifest.counts[split]:
+                    raise ValueError(f"{split} counts differ from the frozen source corpus.")
+            self.source = inherited
 
     def _records(self, relative: str, model: type[Contract]) -> list:
+        if self.source is not None and Path(relative).name in {"train.jsonl", "validation.jsonl"}:
+            return self.source._records(relative, model)
         path = self.root / relative
         raw = path.read_bytes()
         if hashlib.sha256(raw).hexdigest() != self.manifest.files.get(relative):
@@ -103,8 +122,9 @@ class StudyBenchmark:
         return by_id
 
 
-def sampled_problems(split: Split, seed: int):
+def sampled_problems(split: Split, seed: int, *, fresh_holdout: bool = False):
     split_index = tuple(PER_FAMILY).index(split)
+    first_id = 3000 if fresh_holdout else 0
     for family_index, (family, (make, normal, shifted)) in enumerate(FAMILIES.items()):
         for index in range(PER_FAMILY[split]):
             rng = np.random.default_rng(
@@ -114,7 +134,7 @@ def sampled_problems(split: Split, seed: int):
             layout = int(rng.integers(3))
             case = make(rng, ood, layout)
             row = StudyRow(
-                id=f"{split}-{family}-{index:03d}",
+                id=f"{split}-{family}-{first_id + index:03d}",
                 family=family,
                 group=shifted if ood else normal,
                 distribution="ood" if ood else "id",
@@ -133,41 +153,79 @@ def _stable(values: dict) -> dict:
     }
 
 
-def generate(root: Path, seed: int = SEED) -> StudyBenchmark:
+def _require_fresh_root(root: Path) -> None:
     if (root / "manifest.json").exists():
         raise ValueError(
             f"{root} already contains a frozen benchmark. Generate into a fresh directory."
         )
+
+
+def _write_split(root: Path, split: Split, cases) -> tuple[dict, dict]:
+    tasks, references, procedures = [], [], []
+    for row, case in cases:
+        gold = Reference(id=row.id, answers=_stable(case.expected))
+        grade = grade_answer(row, gold, Answer(answers=case.solved))
+        if not grade.success:
+            raise ValueError(f"Calculator solver disagrees for {row.id}: {grade.fields}")
+        plan = Procedure(id=row.id, events=tuple(case.workflow.events), feed=case.workflow.feed)
+        tasks.append(row)
+        references.append(gold)
+        procedures.append(plan)
+
+    counts = dict(Counter(row.distribution for row in tasks))
+    files = {}
+    for relative, payload in {
+        f"{split}.jsonl": tasks,
+        f"references/{split}.jsonl": references,
+        f"procedures/{split}.jsonl": procedures,
+    }.items():
+        path = root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            "".join(json_line(record.model_dump(mode="json")) + "\n" for record in payload)
+        )
+        files[relative] = digest_file(path)
+    return counts, files
+
+
+def generate(root: Path, seed: int = SEED) -> StudyBenchmark:
+    _require_fresh_root(root)
     files = {}
     counts = {}
     for split in PER_FAMILY:
-        tasks, references, procedures = [], [], []
-        for row, case in sampled_problems(split, seed):
-            gold = Reference(id=row.id, answers=_stable(case.expected))
-            grade = grade_answer(row, gold, Answer(answers=case.solved))
-            if not grade.success:
-                raise ValueError(f"Calculator solver disagrees for {row.id}: {grade.fields}")
-            plan = Procedure(id=row.id, events=tuple(case.workflow.events), feed=case.workflow.feed)
-            tasks.append(row)
-            references.append(gold)
-            procedures.append(plan)
-
-        counts[split] = dict(Counter(row.distribution for row in tasks))
-        payloads = {
-            f"{split}.jsonl": tasks,
-            f"references/{split}.jsonl": references,
-            f"procedures/{split}.jsonl": procedures,
-        }
-        for relative, payload in payloads.items():
-            path = root / relative
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(
-                "".join(json_line(record.model_dump(mode="json")) + "\n" for record in payload)
-            )
-            files[relative] = digest_file(path)
+        counts[split], hashes = _write_split(root, split, sampled_problems(split, seed))
+        files.update(hashes)
     manifest = StudyManifest(version=2, seed=seed, counts=counts, files=files)
-    write_json(root / "manifest.json", manifest.model_dump())
+    write_json(root / "manifest.json", manifest.model_dump(exclude_none=True))
     return StudyBenchmark(root)
+
+
+def freeze_holdout(root: Path, source: StudyBenchmark, seed: int = HOLDOUT_SEED) -> StudyBenchmark:
+    _require_fresh_root(root)
+    if source.manifest.version != 2 or seed == source.manifest.seed:
+        raise ValueError("A fresh holdout needs a V2 corpus and independent seed.")
+    original = [row for split in PER_FAMILY for row in source.tasks(split)]
+    ids = {row.id for row in original}
+    hashes = {row.input_sha256 for row in original}
+    prompts = {row.prompt for row in original}
+    cases = list(sampled_problems("test", seed, fresh_holdout=True))
+    for row, _ in cases:
+        if row.id in ids or row.input_sha256 in hashes or row.prompt in prompts:
+            raise ValueError(f"Fresh holdout overlaps another case at {row.id}.")
+        ids.add(row.id)
+        hashes.add(row.input_sha256)
+        prompts.add(row.prompt)
+
+    test_counts, files = _write_split(root, "test", cases)
+    manifest = StudyManifest(
+        version=3,
+        seed=seed,
+        counts={**source.manifest.counts, "test": test_counts},
+        files=files,
+        source_sha256=source.fingerprint,
+    )
+    write_json(root / "manifest.json", manifest.model_dump(exclude_none=True))
+    return StudyBenchmark(root, source=source.root)
 
 
 def _same_observation(left, right) -> bool:
@@ -188,6 +246,11 @@ def verify(benchmark: StudyBenchmark) -> dict:
     seen_inputs = set()
     seen_prompts = set()
     split_counts = {}
+    if benchmark.source is not None:
+        original_test = benchmark.source.tasks("test")
+        seen_inputs.update(row.input_sha256 for row in original_test)
+        seen_prompts.update(row.prompt for row in original_test)
+    excluded = len(seen_inputs)
     for split in PER_FAMILY:
         rows = {row.id: row for row in benchmark.tasks(split)}
         references = benchmark.references(split)
@@ -195,7 +258,13 @@ def verify(benchmark: StudyBenchmark) -> dict:
         if rows.keys() != references.keys() or rows.keys() != plans.keys():
             raise ValueError(f"Incomplete references or procedures in {split}.")
         counts = Counter()
-        for row, case in sampled_problems(split, benchmark.manifest.seed):
+        fresh = split == "test" and benchmark.source is not None
+        seed = (
+            benchmark.source.manifest.seed
+            if benchmark.source is not None and not fresh
+            else benchmark.manifest.seed
+        )
+        for row, case in sampled_problems(split, seed, fresh_holdout=fresh):
             if rows[row.id] != row:
                 raise ValueError(f"Regenerated task differs from {row.id}.")
             if row.input_sha256 in seen_inputs or row.prompt in seen_prompts:
@@ -218,8 +287,8 @@ def verify(benchmark: StudyBenchmark) -> dict:
         split_counts[split] = dict(counts)
     return {
         "dataset_sha256": benchmark.fingerprint,
-        "tasks": len(seen_inputs),
-        "exact_solutions": len(seen_inputs),
+        "tasks": len(seen_inputs) - excluded,
+        "exact_solutions": len(seen_inputs) - excluded,
         "counts": split_counts,
         "method": "Deterministic calculators with structured arguments and reference routing.",
     }
@@ -227,11 +296,16 @@ def verify(benchmark: StudyBenchmark) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("generate", "verify"))
-    parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("action", choices=("generate", "freeze-holdout", "verify"))
+    parser.add_argument("--root", type=Path)
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
-    benchmark = generate(args.root) if args.action == "generate" else StudyBenchmark(args.root)
+    if args.action == "generate":
+        benchmark = generate(args.root or ROOT)
+    elif args.action == "freeze-holdout":
+        benchmark = freeze_holdout(args.root or HOLDOUT_ROOT, StudyBenchmark())
+    else:
+        benchmark = StudyBenchmark(args.root or ROOT)
     report = verify(benchmark)
     if args.report:
         write_json(args.report, report)

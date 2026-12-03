@@ -1,0 +1,22 @@
+{
+  "counts": {
+    "test": {
+      "id": 400,
+      "ood": 400
+    },
+    "train": {
+      "id": 4000
+    },
+    "validation": {
+      "id": 400
+    }
+  },
+  "files": {
+    "procedures/test.jsonl": "b337561caa2f36f90afc046b2945ad746659d246675cee7e06be83e2a1cee6d5",
+    "references/test.jsonl": "0dec1202fe926f9826fc9fb63bc88c5ffef0beba09c812a661bd2a6b33780d52",
+    "test.jsonl": "d76e99ff8256e939b1af1da3ee402f7ab56a5f160995cd04255bdeceb23115b4"
+  },
+  "seed": 2026120303,
+  "source_sha256": "ab25281b6e468612ee73ef6e6fd218d910d745740fc28b791e8c3a83a743da9a",
+  "version": 3
+}
