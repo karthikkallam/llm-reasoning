@@ -1,0 +1,57 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.7"
+          enable-cache: false
+      - run: uv sync --locked --extra mcp
+      - run: uv run --no-sync ruff check src tests scripts
+      - run: uv run --no-sync ruff format --check src tests scripts
+      - run: uv run --no-sync pytest -q
+      - run: uv run --no-sync quantlab verify
+      - run: uv run --no-sync quantlab smoke
+
+  containers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build the API and run the offline example
+        run: |
+          docker build -t quantlab-ci .
+          docker run --rm quantlab-ci smoke
+      - name: Verify both Harbor task containers
+        run: |
+          for task in options-mispricing lookahead-bias; do
+            root="$PWD/harbor/$task"
+            docker build -t "quantlab-$task" "$root/environment"
+            docker run --rm --network none \
+              --volume "$root/solution:/solution:ro" \
+              --volume "$root/tests:/tests:ro" \
+              "quantlab-$task" bash -euc '
+                /solution/solve.sh
+                /tests/test.sh
+                test "$(cat /logs/verifier/reward.txt)" = 1
+                printf "%s" "{\"answers\":{}}" > /app/answer.json
+                /tests/test.sh
+                test "$(cat /logs/verifier/reward.txt)" = 0
+              '
+          done

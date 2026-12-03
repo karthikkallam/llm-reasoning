@@ -1,0 +1,80 @@
+name: vLLM CPU benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      adapter:
+        description: Adapter to merge and serve
+        type: choice
+        options: [grpo, sft]
+        default: grpo
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      UV_NO_CACHE: "1"
+      HF_HOME: ${{ runner.temp }}/quantlab-model-cache
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: "1"
+      HF_HUB_DISABLE_XET: "1"
+      QUANTLAB_ADAPTER: ${{ inputs.adapter }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.7"
+          enable-cache: false
+      - name: Prepare the export environment
+        run: uv sync --locked --no-dev --extra training
+      - name: Merge the trained adapter
+        run: uv run --no-sync quantlab export-model --adapter "adapters/$QUANTLAB_ADAPTER" --output models/quantlab
+      - name: Start the model and API
+        run: docker compose up --build --wait --wait-timeout 360
+      - name: Solve and score one request over HTTP
+        run: |
+          mkdir -p runs/serving
+          curl --fail --silent --show-error --max-time 120 \
+            --header 'Content-Type: application/json' \
+            --data '{"task_id":"test-lookahead-000","mode":"tools"}' \
+            http://127.0.0.1:8000/v1/solve > runs/serving/api-example.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from urllib.request import Request, urlopen
+
+          root = Path("runs/serving")
+          attempt = json.loads((root / "api-example.json").read_text())
+          assert attempt["generated_tokens"] > 0
+          request = Request(
+              "http://127.0.0.1:8000/v1/score",
+              data=json.dumps({
+                  "task_id": "test-lookahead-000",
+                  "answer": attempt["answer"] or {"answers": {}},
+              }).encode(),
+              headers={"Content-Type": "application/json"},
+          )
+          with urlopen(request, timeout=20) as response:
+              (root / "api-grade.json").write_bytes(response.read())
+          PY
+      - name: Measure serving latency and throughput
+        run: |
+          lscpu > runs/serving/hardware.txt
+          docker compose images > runs/serving/images.txt
+          sha256sum "adapters/$QUANTLAB_ADAPTER/adapter_model.safetensors" > runs/serving/adapter.sha256
+          bash scripts/benchmark-serving.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vllm-cpu-results
+          path: runs/serving
+          retention-days: 14
+      - name: Print container diagnostics if needed
+        if: failure()
+        run: docker compose logs --tail 120
+      - if: always()
+        run: docker compose down
