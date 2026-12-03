@@ -5,11 +5,12 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   control:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 35
     env:
       HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
       HF_HUB_DISABLE_XET: '1'
@@ -28,24 +29,33 @@ jobs:
           uv export --locked --no-dev --extra training --no-hashes --no-emit-project \
             --output-file "$RUNNER_TEMP/constraints.txt"
           uv pip install --torch-backend cpu --constraint "$RUNNER_TEMP/constraints.txt" '.[training]'
+      - name: Restore the fifth training checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 47090787732 --repo "$GITHUB_REPOSITORY" --name continued-sft-control \
+            --dir runs/v2/continued-sft-42
+          expected=1f17405763e641bc80630de374ee522c2e3aa571bd0c40f6af972d24fde6a9d6
+          echo "$expected  runs/v2/continued-sft-42/checkpoint-5/adapter_model.safetensors" | sha256sum -c -
       - name: Continue supervision on the matched training schedule
         run: |
           export HF_HOME="$RUNNER_TEMP/hf"
           model_snapshot="$(uv run --no-sync python -c 'from llm_reasoning.study.models import checkpoint_dir; print(checkpoint_dir("0.6b", None))')"
           output=runs/v2/continued-sft-42
           mkdir -p "$output"
-          lscpu > "$output/hardware.txt"
+          lscpu > "$output/hardware-resume.txt"
           export HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1 WANDB_MODE=offline
           uv run --no-sync python -m llm_reasoning.study.train \
             --model-path "$model_snapshot" --device cpu --initializer adapters/v2-sft \
             --task-list results/v2/training/grpo-grade-42/configuration.json \
             --output "$output" --steps 8 --save-steps 1 --batch 1 --accumulation 4 \
-            --learning-rate 2e-5 --trajectory tools --no-wandb 2>&1 | tee "$output/fit.log"
+            --learning-rate 2e-5 --trajectory tools --no-wandb \
+            --resume "$output/checkpoint-5" 2>&1 | tee "$output/resume.log"
           test -s "$output/training.json"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: continued-sft-control
+          name: continued-sft-resumed
           path: runs/v2/continued-sft-42
           if-no-files-found: warn
           retention-days: 14
