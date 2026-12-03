@@ -1,0 +1,13 @@
+{
+  "dataset_sha256": "ce60c386c94d2d1148a4edd1ab41ff63e9592c08687bebb8570a9fad7f796193",
+  "task_ids": [
+    "validation-audit-017",
+    "validation-exposure-008",
+    "validation-hypothesis-005",
+    "validation-lookahead-008",
+    "validation-options-004",
+    "validation-revision-002",
+    "validation-sharpe-002",
+    "validation-volatility-001"
+  ]
+}

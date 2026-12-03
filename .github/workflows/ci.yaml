@@ -1,4 +1,4 @@
-name: Qwen3-1.7B CPU pilot
+name: Qwen3-1.7B matched validation
 
 on:
   workflow_dispatch:
@@ -9,7 +9,7 @@ permissions:
 jobs:
   pilot:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
       UV_NO_CACHE: "1"
       HF_HUB_DISABLE_IMPLICIT_TOKEN: "1"
@@ -35,29 +35,41 @@ jobs:
         run: |
           uv run --no-sync hf download Qwen/Qwen3-1.7B \
             --revision 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e --local-dir models/qwen3-1.7b
-      - name: Fit and resume the grounded pilot
+      - name: Evaluate the upstream and supervised checkpoints
         env:
           HF_HUB_OFFLINE: "1"
           HF_DATASETS_OFFLINE: "1"
         run: |
           lscpu
           free -h
-          fit=(.venv/bin/python -m llm_reasoning.study.train --model 1.7b \
-            --model-path models/qwen3-1.7b --device cpu --output runs/v3/cpu-pilot \
-            --examples-per-family 8 --trajectory grounded --lora-profile all-linear \
-            --batch 1 --accumulation 1 --steps 2 --save-steps 1 --learning-rate 0.0001 --no-wandb)
-          /usr/bin/time -v "${fit[@]}"
-          cp runs/v3/cpu-pilot/training.json "$RUNNER_TEMP/pilot-original.json"
-          cat "$RUNNER_TEMP/pilot-original.json"
-          /usr/bin/time -v "${fit[@]}" --resume runs/v3/cpu-pilot/checkpoint-1
+          evaluate=(.venv/bin/python -m llm_reasoning.study.evaluate --suite v3 --model 1.7b \
+            --model-path models/qwen3-1.7b --device cpu --split validation \
+            --panel configs/v3/cpu-panel.json --condition tools --seed 42 --tokens 640)
           .venv/bin/python - <<'PY'
-          import json
-          import os
+          import hashlib
           from pathlib import Path
 
-          before = json.loads((Path(os.environ["RUNNER_TEMP"]) / "pilot-original.json").read_text())
-          resumed = json.loads(Path("runs/v3/cpu-pilot/training.json").read_text())
-          assert before["optimizer_steps"] == resumed["optimizer_steps"] == 2
-          assert before["adapter_sha256"] == resumed["adapter_sha256"]
-          print(json.dumps(resumed))
+          weights = Path('adapters/v3-pilot-tools-42/adapter_model.safetensors')
+          assert hashlib.sha256(weights.read_bytes()).hexdigest() == '2b19036f54be8bd73323be45681e3106bd4ae2367ee0a4518d3f010c8e998e27'
+          PY
+          "${evaluate[@]}" --output runs/v3/cpu-validation/upstream
+          "${evaluate[@]}" --output runs/v3/cpu-validation/sft --adapter adapters/v3-pilot-tools-42
+      - name: Regrade and retain completed transcripts in the run log
+        if: always()
+        run: |
+          .venv/bin/python - <<'PY'
+          import json
+          from pathlib import Path
+          from llm_reasoning.study.analyze import load_run, metrics, regrade
+
+          for path in sorted(Path('runs/v3/cpu-validation').glob('*/tools')):
+              if not (path / 'traces.jsonl').exists():
+                  continue
+              settings, trials = load_run(path)
+              assert regrade(settings, trials) == len(trials) == 8
+              arm = path.parent.name
+              print(f'STUDY_SETTINGS {arm} {json.dumps(settings)}')
+              for trial in trials:
+                  print(f'STUDY_TRIAL {arm} {json.dumps(trial)}')
+              print(f'STUDY_METRICS {arm} {json.dumps(metrics(trials))}')
           PY
