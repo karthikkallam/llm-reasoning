@@ -127,21 +127,19 @@ def run_agent(
         if not 0 <= generated.tokens <= remaining:
             raise BackendError("Backend returned token usage outside the requested budget.")
         consumed += generated.tokens
-        turns.append(
-            Turn(content=generated.content, tokens=generated.tokens, calls=generated.calls)
+        # Use one call ID in both the transcript and the invocation log.
+        calls = tuple(
+            call.model_copy(update={"id": f"call-{index}-{offset}"})
+            for offset, call in enumerate(generated.calls)
         )
-        if not generated.calls or not tools_enabled:
+        turns.append(Turn(content=generated.content, tokens=generated.tokens, calls=calls))
+        if not calls or not tools_enabled:
             try:
-                answer = parse_answer(generated.content) if not generated.calls else None
+                answer = parse_answer(generated.content) if not calls else None
             except (ValueError, RecursionError):
                 answer = None
             stop = "token_limit" if answer is None and consumed == MAX_GENERATED_TOKENS else "final"
             return finish(stop, answer)
-        # Use unique IDs across turns, including for local models that return raw tool tags.
-        calls = [
-            call.model_copy(update={"id": f"call-{index}-{offset}"})
-            for offset, call in enumerate(generated.calls)
-        ]
         messages.append(
             {
                 "role": "assistant",

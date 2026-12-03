@@ -1,0 +1,6 @@
+seed: 42
+max_steps: 50
+num_generations: 4
+learning_rate: 0.00002
+save_steps: 25
+max_completion_length: 512
