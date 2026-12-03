@@ -1,0 +1,27 @@
+{
+  "counts": {
+    "test": {
+      "id": 400,
+      "ood": 400
+    },
+    "train": {
+      "id": 4000
+    },
+    "validation": {
+      "id": 400
+    }
+  },
+  "files": {
+    "procedures/test.jsonl": "788a43702d14f2055afb31819a18bf6474b0ca0e9c2d394f698599281de9751f",
+    "procedures/train.jsonl": "d62eb418ae63209265c02d575047a44edce0b0ff22b0b70483ab01cb3d5771f7",
+    "procedures/validation.jsonl": "0aea005175dca1b12dc751c7bf8daa08361516786629c7aa631b06e9da1e372a",
+    "references/test.jsonl": "687fe88064518603d2fbaaeb6ce1ad948283759e86d07e936db7772e9616f1d8",
+    "references/train.jsonl": "60884554ef97214fe3244ff798844870a8dffce436529efab6ae69668fa582b0",
+    "references/validation.jsonl": "0f05be975e08f78bfa62ea950bf6db28eee02ddfcdf94eb29e4bf5e866ac6f92",
+    "test.jsonl": "348de092d894851562f3ba97def3e1bfdbd753a690dcc0cbc69da7c5ef3c514d",
+    "train.jsonl": "e577e6f6721cfd04fa7ef54bd3ff3db5eeca23b436eee13d02e07667831efce9",
+    "validation.jsonl": "5f8693e4621ffb525ed14612c9b09b4096678d662d0078aa5e3ef060a069ff84"
+  },
+  "seed": 20261203,
+  "version": 2
+}
