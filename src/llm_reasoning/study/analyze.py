@@ -13,6 +13,7 @@ import numpy as np
 from ..agent import qwen_generation
 from ..dataset import Benchmark, write_json
 from ..schema import Split
+from ..tools import SUBMIT
 from .benchmark import StudyBenchmark
 from .models import answer_text
 from .trace import answer_from_trace, independently_grade
@@ -73,6 +74,20 @@ def metrics(trials: Sequence[dict]) -> dict:
         semantic = trial["semantic"]
         if semantic is not None:
             totals.update(semantic)
+            totals["schema_valid_calls"] += sum(
+                event["call"]["name"] != SUBMIT
+                and (
+                    event["observation"]["ok"]
+                    or event["observation"].get("error")
+                    in {
+                        "series_moved",
+                        "unit_required",
+                        "unknown_request",
+                        "undefined_result",
+                    }
+                )
+                for event in trial["attempt"]["invocations"]
+            )
             if (
                 semantic["expected_steps"]
                 and semantic["correct_steps"] == semantic["expected_steps"]
@@ -168,28 +183,53 @@ def run_summary(path: Path) -> tuple[dict, list[dict]]:
     }, trials
 
 
+def build_summary(run_paths: dict[str, str], comparisons: Sequence[dict]) -> dict:
+    summaries, rows = {}, {}
+    for name, directory in run_paths.items():
+        summaries[name], rows[name] = run_summary(Path(directory))
+    deltas = {}
+    for comparison in comparisons:
+        after, before = comparison["after"], comparison["before"]
+        signature = summaries[after]["settings"]["dataset_sha256"]
+        if signature != summaries[before]["settings"]["dataset_sha256"]:
+            raise ValueError("A paired comparison requires identical benchmark hashes.")
+        later, earlier = rows[after], rows[before]
+        label = comparison.get("label", f"{after} vs {before}")
+        if panel_path := comparison.get("panel"):
+            panel = json.loads(Path(panel_path).read_text())
+            if signature != panel["dataset_sha256"]:
+                raise ValueError(f"{panel_path} belongs to a different benchmark.")
+            ids = set(panel["task_ids"])
+            later = [row for row in later if row["id"] in ids]
+            earlier = [row for row in earlier if row["id"] in ids]
+            if len(later) != len(ids) or len(earlier) != len(ids):
+                raise ValueError("Both runs must cover every task in a restricted comparison.")
+        if label in deltas:
+            raise ValueError(f"Duplicate comparison label {label}")
+        deltas[label] = paired_delta(later, earlier)
+    return {"runs": summaries, "comparisons": deltas}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--run", nargs=2, action="append", metavar=("LABEL", "DIRECTORY"), required=True
-    )
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--run", nargs=2, action="append", metavar=("LABEL", "DIRECTORY"))
+    source.add_argument("--manifest", type=Path, help="Versioned run paths and paired comparisons")
     parser.add_argument("--compare", nargs=2, action="append", metavar=("AFTER", "BEFORE"))
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    summaries, rows = {}, {}
-    for name, directory in args.run:
-        if name in summaries:
-            parser.error(f"Duplicate run label {name}")
-        summaries[name], rows[name] = run_summary(Path(directory))
-    deltas = {}
-    for after, before in args.compare or []:
-        if (
-            summaries[after]["settings"]["dataset_sha256"]
-            != summaries[before]["settings"]["dataset_sha256"]
-        ):
-            raise ValueError("A paired comparison requires identical benchmark hashes.")
-        deltas[f"{after} vs {before}"] = paired_delta(rows[after], rows[before])
-    write_json(args.output, {"runs": summaries, "comparisons": deltas})
+    if args.manifest:
+        if args.compare:
+            parser.error("Declare paired comparisons inside the manifest.")
+        settings = json.loads(args.manifest.read_text())
+        paths = settings["runs"]
+        comparisons = settings["comparisons"]
+    else:
+        paths = dict(args.run)
+        if len(paths) != len(args.run):
+            parser.error("Run labels must be distinct.")
+        comparisons = [{"after": after, "before": before} for after, before in (args.compare or [])]
+    write_json(args.output, build_summary(paths, comparisons))
 
 
 if __name__ == "__main__":

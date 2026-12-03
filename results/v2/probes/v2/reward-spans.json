@@ -1,0 +1,142 @@
+{
+  "default": {
+    "4": {
+      "grade_only": {
+        "exact_ties": 4,
+        "groups": 8,
+        "span_by_task": {
+          "train-audit-412": 0.0666666666,
+          "train-exposure-319": 0.0,
+          "train-hypothesis-314": 0.0666666666,
+          "train-lookahead-009": 0.0,
+          "train-options-142": 0.0,
+          "train-revision-357": 0.0666666667,
+          "train-sharpe-091": 0.0,
+          "train-volatility-044": 0.0666666667
+        },
+        "spans_below_0_01": 4,
+        "spans_below_0_05": 4
+      },
+      "semantic": {
+        "exact_ties": 3,
+        "groups": 8,
+        "span_by_task": {
+          "train-audit-412": 0.0666666666,
+          "train-exposure-319": 0.0,
+          "train-hypothesis-314": 0.0666666667,
+          "train-lookahead-009": 0.0,
+          "train-options-142": 0.0,
+          "train-revision-357": 0.0666666667,
+          "train-sharpe-091": 0.0007575758,
+          "train-volatility-044": 0.1816666667
+        },
+        "spans_below_0_01": 4,
+        "spans_below_0_05": 4
+      }
+    },
+    "8": {
+      "grade_only": {
+        "exact_ties": 4,
+        "groups": 8,
+        "span_by_task": {
+          "train-audit-412": 0.0666666666,
+          "train-exposure-319": 0.0,
+          "train-hypothesis-314": 0.9333333333,
+          "train-lookahead-009": 0.0,
+          "train-options-142": 0.0,
+          "train-revision-357": 0.1333333333,
+          "train-sharpe-091": 0.0,
+          "train-volatility-044": 0.0666666667
+        },
+        "spans_below_0_01": 4,
+        "spans_below_0_05": 4
+      },
+      "semantic": {
+        "exact_ties": 3,
+        "groups": 8,
+        "span_by_task": {
+          "train-audit-412": 0.0666666666,
+          "train-exposure-319": 0.0,
+          "train-hypothesis-314": 0.9113095238,
+          "train-lookahead-009": 0.0,
+          "train-options-142": 0.0,
+          "train-revision-357": 0.2645833333,
+          "train-sharpe-091": 0.0007575758,
+          "train-volatility-044": 0.1816666667
+        },
+        "spans_below_0_01": 4,
+        "spans_below_0_05": 4
+      }
+    }
+  },
+  "wide": {
+    "4": {
+      "grade_only": {
+        "exact_ties": 4,
+        "groups": 8,
+        "span_by_task": {
+          "train-audit-412": 0.1333333333,
+          "train-exposure-319": 0.0,
+          "train-hypothesis-314": 0.0666666667,
+          "train-lookahead-009": 0.0,
+          "train-options-142": 0.0166666667,
+          "train-revision-357": 0.0,
+          "train-sharpe-091": 0.0,
+          "train-volatility-044": 0.0666666667
+        },
+        "spans_below_0_01": 4,
+        "spans_below_0_05": 5
+      },
+      "semantic": {
+        "exact_ties": 2,
+        "groups": 8,
+        "span_by_task": {
+          "train-audit-412": 0.1333333333,
+          "train-exposure-319": 0.0359375,
+          "train-hypothesis-314": 0.0913690476,
+          "train-lookahead-009": 0.0,
+          "train-options-142": 0.0480952381,
+          "train-revision-357": 0.13125,
+          "train-sharpe-091": 0.0,
+          "train-volatility-044": 0.1966666667
+        },
+        "spans_below_0_01": 2,
+        "spans_below_0_05": 4
+      }
+    },
+    "8": {
+      "grade_only": {
+        "exact_ties": 3,
+        "groups": 8,
+        "span_by_task": {
+          "train-audit-412": 0.1333333333,
+          "train-exposure-319": 0.0,
+          "train-hypothesis-314": 0.0666666667,
+          "train-lookahead-009": 0.0,
+          "train-options-142": 0.0166666667,
+          "train-revision-357": 0.0666666667,
+          "train-sharpe-091": 0.0,
+          "train-volatility-044": 0.0666666667
+        },
+        "spans_below_0_01": 3,
+        "spans_below_0_05": 4
+      },
+      "semantic": {
+        "exact_ties": 1,
+        "groups": 8,
+        "span_by_task": {
+          "train-audit-412": 0.1458333333,
+          "train-exposure-319": 0.0359375,
+          "train-hypothesis-314": 0.094047619,
+          "train-lookahead-009": 0.0005952381,
+          "train-options-142": 0.0480952381,
+          "train-revision-357": 0.1739583333,
+          "train-sharpe-091": 0.0,
+          "train-volatility-044": 0.1966666667
+        },
+        "spans_below_0_01": 2,
+        "spans_below_0_05": 4
+      }
+    }
+  }
+}

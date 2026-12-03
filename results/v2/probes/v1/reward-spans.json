@@ -1,0 +1,142 @@
+{
+  "default": {
+    "4": {
+      "grade_only": {
+        "exact_ties": 4,
+        "groups": 8,
+        "span_by_task": {
+          "train-audit-005": 1.0,
+          "train-exposure-005": 0.0,
+          "train-hypothesis-005": 0.0,
+          "train-lookahead-005": 0.1,
+          "train-options-005": 0.9,
+          "train-revision-005": 0.0,
+          "train-sharpe-005": 0.1333333333,
+          "train-volatility-005": 0.0
+        },
+        "spans_below_0_01": 4,
+        "spans_below_0_05": 4
+      },
+      "semantic": {
+        "exact_ties": 4,
+        "groups": 8,
+        "span_by_task": {
+          "train-audit-005": 1.0,
+          "train-exposure-005": 0.0,
+          "train-hypothesis-005": 0.0,
+          "train-lookahead-005": 0.1955882353,
+          "train-options-005": 0.7,
+          "train-revision-005": 0.0,
+          "train-sharpe-005": 0.2133333333,
+          "train-volatility-005": 0.0
+        },
+        "spans_below_0_01": 4,
+        "spans_below_0_05": 4
+      }
+    },
+    "8": {
+      "grade_only": {
+        "exact_ties": 4,
+        "groups": 8,
+        "span_by_task": {
+          "train-audit-005": 1.0,
+          "train-exposure-005": 0.0,
+          "train-hypothesis-005": 0.0,
+          "train-lookahead-005": 0.1,
+          "train-options-005": 0.9,
+          "train-revision-005": 0.0,
+          "train-sharpe-005": 1.0,
+          "train-volatility-005": 0.0
+        },
+        "spans_below_0_01": 4,
+        "spans_below_0_05": 4
+      },
+      "semantic": {
+        "exact_ties": 4,
+        "groups": 8,
+        "span_by_task": {
+          "train-audit-005": 1.0,
+          "train-exposure-005": 0.0,
+          "train-hypothesis-005": 0.0,
+          "train-lookahead-005": 0.1955882353,
+          "train-options-005": 0.7,
+          "train-revision-005": 0.0,
+          "train-sharpe-005": 0.93375,
+          "train-volatility-005": 0.0
+        },
+        "spans_below_0_01": 4,
+        "spans_below_0_05": 4
+      }
+    }
+  },
+  "wide": {
+    "4": {
+      "grade_only": {
+        "exact_ties": 3,
+        "groups": 8,
+        "span_by_task": {
+          "train-audit-005": 1.0,
+          "train-exposure-005": 0.0,
+          "train-hypothesis-005": 0.9,
+          "train-lookahead-005": 0.1,
+          "train-options-005": 0.9,
+          "train-revision-005": 0.0,
+          "train-sharpe-005": 0.1333333333,
+          "train-volatility-005": 0.0
+        },
+        "spans_below_0_01": 3,
+        "spans_below_0_05": 3
+      },
+      "semantic": {
+        "exact_ties": 3,
+        "groups": 8,
+        "span_by_task": {
+          "train-audit-005": 1.0,
+          "train-exposure-005": 0.0,
+          "train-hypothesis-005": 0.7,
+          "train-lookahead-005": 0.1955882353,
+          "train-options-005": 0.7,
+          "train-revision-005": 0.0,
+          "train-sharpe-005": 0.2020833333,
+          "train-volatility-005": 0.0
+        },
+        "spans_below_0_01": 3,
+        "spans_below_0_05": 3
+      }
+    },
+    "8": {
+      "grade_only": {
+        "exact_ties": 3,
+        "groups": 8,
+        "span_by_task": {
+          "train-audit-005": 1.0,
+          "train-exposure-005": 0.0,
+          "train-hypothesis-005": 0.9,
+          "train-lookahead-005": 1.0,
+          "train-options-005": 0.9,
+          "train-revision-005": 0.0,
+          "train-sharpe-005": 1.0,
+          "train-volatility-005": 0.0
+        },
+        "spans_below_0_01": 3,
+        "spans_below_0_05": 3
+      },
+      "semantic": {
+        "exact_ties": 3,
+        "groups": 8,
+        "span_by_task": {
+          "train-audit-005": 1.0,
+          "train-exposure-005": 0.0,
+          "train-hypothesis-005": 0.7,
+          "train-lookahead-005": 1.0,
+          "train-options-005": 0.7,
+          "train-revision-005": 0.0,
+          "train-sharpe-005": 0.96875,
+          "train-volatility-005": 0.0
+        },
+        "spans_below_0_01": 3,
+        "spans_below_0_05": 3
+      }
+    }
+  }
+}

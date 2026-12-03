@@ -1,6 +1,6 @@
 {
   "comparisons": {
-    "schema vs strong": {
+    "Constrained JSON vs Stronger system": {
       "bootstrap_draws": 10000,
       "ci95_pp": [
         0.0,
@@ -11,7 +11,7 @@
       "lost": 0,
       "tasks": 32
     },
-    "think vs strong": {
+    "Thinking vs Stronger system": {
       "bootstrap_draws": 10000,
       "ci95_pp": [
         0.0,
@@ -22,7 +22,7 @@
       "lost": 0,
       "tasks": 32
     },
-    "tool_shot vs tools": {
+    "Tool demonstration vs Tools": {
       "bootstrap_draws": 10000,
       "ci95_pp": [
         12.5,
@@ -35,573 +35,7 @@
     }
   },
   "runs": {
-    "observations": {
-      "by_distribution": {
-        "v1": {
-          "completed": 32,
-          "correct_fields": 0,
-          "feed_recovery": {},
-          "fields": 64,
-          "generated_tokens": 1557,
-          "median_seconds": 0.795776354148984,
-          "p95_seconds": 1.233808273205068,
-          "prompt_tokens": 9851,
-          "relaxed_solved": 16,
-          "semantic_counts": {},
-          "solutions_given_expected_steps_correct": 0,
-          "solved": 0,
-          "stops": {
-            "final": 32
-          },
-          "strict_format": 0,
-          "tasks": 32,
-          "tasks_with_expected_steps_correct": 0,
-          "total_seconds": 25.97295054141432
-        }
-      },
-      "by_family": {
-        "audit": {
-          "completed": 4,
-          "correct_fields": 0,
-          "feed_recovery": {},
-          "fields": 4,
-          "generated_tokens": 162,
-          "median_seconds": 0.6391362085705623,
-          "p95_seconds": 0.7038632606039755,
-          "prompt_tokens": 758,
-          "relaxed_solved": 0,
-          "semantic_counts": {},
-          "solutions_given_expected_steps_correct": 0,
-          "solved": 0,
-          "stops": {
-            "final": 4
-          },
-          "strict_format": 0,
-          "tasks": 4,
-          "tasks_with_expected_steps_correct": 0,
-          "total_seconds": 2.593660417944193
-        },
-        "exposure": {
-          "completed": 4,
-          "correct_fields": 0,
-          "feed_recovery": {},
-          "fields": 16,
-          "generated_tokens": 326,
-          "median_seconds": 1.2381216461071745,
-          "p95_seconds": 1.3881535000167786,
-          "prompt_tokens": 1354,
-          "relaxed_solved": 4,
-          "semantic_counts": {},
-          "solutions_given_expected_steps_correct": 0,
-          "solved": 0,
-          "stops": {
-            "final": 4
-          },
-          "strict_format": 0,
-          "tasks": 4,
-          "tasks_with_expected_steps_correct": 0,
-          "total_seconds": 5.074619167251512
-        },
-        "hypothesis": {
-          "completed": 4,
-          "correct_fields": 0,
-          "feed_recovery": {},
-          "fields": 8,
-          "generated_tokens": 169,
-          "median_seconds": 0.6963625835487619,
-          "p95_seconds": 0.8542828769073821,
-          "prompt_tokens": 1091,
-          "relaxed_solved": 1,
-          "semantic_counts": {},
-          "solutions_given_expected_steps_correct": 0,
-          "solved": 0,
-          "stops": {
-            "final": 4
-          },
-          "strict_format": 0,
-          "tasks": 4,
-          "tasks_with_expected_steps_correct": 0,
-          "total_seconds": 2.835901834303513
-        },
-        "lookahead": {
-          "completed": 4,
-          "correct_fields": 0,
-          "feed_recovery": {},
-          "fields": 8,
-          "generated_tokens": 178,
-          "median_seconds": 0.8092214374337345,
-          "p95_seconds": 0.822508570633363,
-          "prompt_tokens": 1451,
-          "relaxed_solved": 2,
-          "semantic_counts": {},
-          "solutions_given_expected_steps_correct": 0,
-          "solved": 0,
-          "stops": {
-            "final": 4
-          },
-          "strict_format": 0,
-          "tasks": 4,
-          "tasks_with_expected_steps_correct": 0,
-          "total_seconds": 3.1135787488892674
-        },
-        "options": {
-          "completed": 4,
-          "correct_fields": 0,
-          "feed_recovery": {},
-          "fields": 8,
-          "generated_tokens": 197,
-          "median_seconds": 0.8057082081213593,
-          "p95_seconds": 0.8284586829598993,
-          "prompt_tokens": 1175,
-          "relaxed_solved": 1,
-          "semantic_counts": {},
-          "solutions_given_expected_steps_correct": 0,
-          "solved": 0,
-          "stops": {
-            "final": 4
-          },
-          "strict_format": 0,
-          "tasks": 4,
-          "tasks_with_expected_steps_correct": 0,
-          "total_seconds": 3.232304041273892
-        },
-        "revision": {
-          "completed": 4,
-          "correct_fields": 0,
-          "feed_recovery": {},
-          "fields": 4,
-          "generated_tokens": 146,
-          "median_seconds": 0.683796041412279,
-          "p95_seconds": 0.6971834972850047,
-          "prompt_tokens": 1238,
-          "relaxed_solved": 4,
-          "semantic_counts": {},
-          "solutions_given_expected_steps_correct": 0,
-          "solved": 0,
-          "stops": {
-            "final": 4
-          },
-          "strict_format": 0,
-          "tasks": 4,
-          "tasks_with_expected_steps_correct": 0,
-          "total_seconds": 2.602207373827696
-        },
-        "sharpe": {
-          "completed": 4,
-          "correct_fields": 0,
-          "feed_recovery": {},
-          "fields": 12,
-          "generated_tokens": 232,
-          "median_seconds": 0.9886037500109524,
-          "p95_seconds": 0.9909959847922437,
-          "prompt_tokens": 1666,
-          "relaxed_solved": 0,
-          "semantic_counts": {},
-          "solutions_given_expected_steps_correct": 0,
-          "solved": 0,
-          "stops": {
-            "final": 4
-          },
-          "strict_format": 0,
-          "tasks": 4,
-          "tasks_with_expected_steps_correct": 0,
-          "total_seconds": 3.9488873328082263
-        },
-        "volatility": {
-          "completed": 4,
-          "correct_fields": 0,
-          "feed_recovery": {},
-          "fields": 4,
-          "generated_tokens": 147,
-          "median_seconds": 0.6812181459972635,
-          "p95_seconds": 0.6958715956192464,
-          "prompt_tokens": 1118,
-          "relaxed_solved": 4,
-          "semantic_counts": {},
-          "solutions_given_expected_steps_correct": 0,
-          "solved": 0,
-          "stops": {
-            "final": 4
-          },
-          "strict_format": 0,
-          "tasks": 4,
-          "tasks_with_expected_steps_correct": 0,
-          "total_seconds": 2.5717916251160204
-        }
-      },
-      "overall": {
-        "completed": 32,
-        "correct_fields": 0,
-        "feed_recovery": {},
-        "fields": 64,
-        "generated_tokens": 1557,
-        "median_seconds": 0.795776354148984,
-        "p95_seconds": 1.233808273205068,
-        "prompt_tokens": 9851,
-        "relaxed_solved": 16,
-        "semantic_counts": {},
-        "solutions_given_expected_steps_correct": 0,
-        "solved": 0,
-        "stops": {
-          "final": 32
-        },
-        "strict_format": 0,
-        "tasks": 32,
-        "tasks_with_expected_steps_correct": 0,
-        "total_seconds": 25.97295054141432
-      },
-      "regraded": 32,
-      "settings": {
-        "adapter_sha256": null,
-        "checkpoint": {
-          "files": {
-            "model.safetensors": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b"
-          },
-          "model": "Qwen/Qwen3-0.6B",
-          "revision": "c1899de289a04d12100db370d81485cdf75e47ca"
-        },
-        "condition": {
-          "constrained": false,
-          "observations": true,
-          "shots": false,
-          "strong": true,
-          "thinking": false,
-          "tools": false
-        },
-        "dataset_sha256": "c69b1a6c3003b259c3148bbc9739fe06b4effb7741515a356958bdb3260cccc0",
-        "device": "mps",
-        "dtype": "torch.bfloat16",
-        "platform": "macOS-26.6.2-arm64-arm-64bit",
-        "sampling": {
-          "temperature": 0.7,
-          "top_k": 20,
-          "top_p": 0.8
-        },
-        "seed": 42,
-        "split": "validation",
-        "suite": "v1",
-        "system": "You are checking a quantitative research result. Use the conventions in this question. Check the frequency, units, sign, and whether an input is available at the time it is used. Keep full precision through intermediate calculations. Compare the final numbers with the specified threshold or rule before answering. Return exactly one JSON object with an \"answers\" object containing only the exact requested keys and correctly typed values.",
-        "task_ids": [
-          "validation-volatility-000",
-          "validation-volatility-001",
-          "validation-volatility-002",
-          "validation-volatility-003",
-          "validation-options-000",
-          "validation-options-001",
-          "validation-options-002",
-          "validation-options-003",
-          "validation-sharpe-000",
-          "validation-sharpe-001",
-          "validation-sharpe-002",
-          "validation-sharpe-003",
-          "validation-lookahead-000",
-          "validation-lookahead-001",
-          "validation-lookahead-002",
-          "validation-lookahead-003",
-          "validation-exposure-000",
-          "validation-exposure-001",
-          "validation-exposure-002",
-          "validation-exposure-003",
-          "validation-hypothesis-000",
-          "validation-hypothesis-001",
-          "validation-hypothesis-002",
-          "validation-hypothesis-003",
-          "validation-audit-000",
-          "validation-audit-001",
-          "validation-audit-002",
-          "validation-audit-003",
-          "validation-revision-000",
-          "validation-revision-001",
-          "validation-revision-002",
-          "validation-revision-003"
-        ],
-        "token_budget": 512
-      }
-    },
-    "plain": {
-      "by_distribution": {
-        "v1": {
-          "completed": 32,
-          "correct_fields": 2,
-          "feed_recovery": {},
-          "fields": 64,
-          "generated_tokens": 1179,
-          "median_seconds": 0.47746027051471174,
-          "p95_seconds": 1.0804957580636256,
-          "prompt_tokens": 7517,
-          "relaxed_solved": 2,
-          "semantic_counts": {},
-          "solutions_given_expected_steps_correct": 0,
-          "solved": 2,
-          "stops": {
-            "final": 32
-          },
-          "strict_format": 5,
-          "tasks": 32,
-          "tasks_with_expected_steps_correct": 0,
-          "total_seconds": 19.77126925205812
-        }
-      },
-      "by_family": {
-        "audit": {
-          "completed": 4,
-          "correct_fields": 2,
-          "feed_recovery": {},
-          "fields": 4,
-          "generated_tokens": 61,
-          "median_seconds": 0.3163142293924466,
-          "p95_seconds": 0.3209798268391751,
-          "prompt_tokens": 638,
-          "relaxed_solved": 2,
-          "semantic_counts": {},
-          "solutions_given_expected_steps_correct": 0,
-          "solved": 2,
-          "stops": {
-            "final": 4
-          },
-          "strict_format": 4,
-          "tasks": 4,
-          "tasks_with_expected_steps_correct": 0,
-          "total_seconds": 1.184905291767791
-        },
-        "exposure": {
-          "completed": 4,
-          "correct_fields": 0,
-          "feed_recovery": {},
-          "fields": 16,
-          "generated_tokens": 284,
-          "median_seconds": 1.0349526250502095,
-          "p95_seconds": 1.1190513580921106,
-          "prompt_tokens": 927,
-          "relaxed_solved": 0,
-          "semantic_counts": {},
-          "solutions_given_expected_steps_correct": 0,
-          "solved": 0,
-          "stops": {
-            "final": 4
-          },
-          "strict_format": 0,
-          "tasks": 4,
-          "tasks_with_expected_steps_correct": 0,
-          "total_seconds": 4.235408042324707
-        },
-        "hypothesis": {
-          "completed": 4,
-          "correct_fields": 0,
-          "feed_recovery": {},
-          "fields": 8,
-          "generated_tokens": 102,
-          "median_seconds": 0.44988612504675984,
-          "p95_seconds": 0.4530342391808517,
-          "prompt_tokens": 793,
-          "relaxed_solved": 0,
-          "semantic_counts": {},
-          "solutions_given_expected_steps_correct": 0,
-          "solved": 0,
-          "stops": {
-            "final": 4
-          },
-          "strict_format": 0,
-          "tasks": 4,
-          "tasks_with_expected_steps_correct": 0,
-          "total_seconds": 1.7951017080340534
-        },
-        "lookahead": {
-          "completed": 4,
-          "correct_fields": 0,
-          "feed_recovery": {},
-          "fields": 8,
-          "generated_tokens": 140,
-          "median_seconds": 0.629157979041338,
-          "p95_seconds": 0.6347624725312926,
-          "prompt_tokens": 1174,
-          "relaxed_solved": 0,
-          "semantic_counts": {},
-          "solutions_given_expected_steps_correct": 0,
-          "solved": 0,
-          "stops": {
-            "final": 4
-          },
-          "strict_format": 1,
-          "tasks": 4,
-          "tasks_with_expected_steps_correct": 0,
-          "total_seconds": 2.478493249276653
-        },
-        "options": {
-          "completed": 4,
-          "correct_fields": 0,
-          "feed_recovery": {},
-          "fields": 8,
-          "generated_tokens": 168,
-          "median_seconds": 0.6044218750903383,
-          "p95_seconds": 0.9529596125008537,
-          "prompt_tokens": 906,
-          "relaxed_solved": 0,
-          "semantic_counts": {},
-          "solutions_given_expected_steps_correct": 0,
-          "solved": 0,
-          "stops": {
-            "final": 4
-          },
-          "strict_format": 0,
-          "tasks": 4,
-          "tasks_with_expected_steps_correct": 0,
-          "total_seconds": 2.7232498333323747
-        },
-        "revision": {
-          "completed": 4,
-          "correct_fields": 0,
-          "feed_recovery": {},
-          "fields": 4,
-          "generated_tokens": 86,
-          "median_seconds": 0.42229439597576857,
-          "p95_seconds": 0.44088909736601634,
-          "prompt_tokens": 960,
-          "relaxed_solved": 0,
-          "semantic_counts": {},
-          "solutions_given_expected_steps_correct": 0,
-          "solved": 0,
-          "stops": {
-            "final": 4
-          },
-          "strict_format": 0,
-          "tasks": 4,
-          "tasks_with_expected_steps_correct": 0,
-          "total_seconds": 1.6966004169080406
-        },
-        "sharpe": {
-          "completed": 4,
-          "correct_fields": 0,
-          "feed_recovery": {},
-          "fields": 12,
-          "generated_tokens": 266,
-          "median_seconds": 0.9465123750269413,
-          "p95_seconds": 1.3158925839117726,
-          "prompt_tokens": 1276,
-          "relaxed_solved": 0,
-          "semantic_counts": {},
-          "solutions_given_expected_steps_correct": 0,
-          "solved": 0,
-          "stops": {
-            "final": 4
-          },
-          "strict_format": 0,
-          "tasks": 4,
-          "tasks_with_expected_steps_correct": 0,
-          "total_seconds": 4.20719712623395
-        },
-        "volatility": {
-          "completed": 4,
-          "correct_fields": 0,
-          "feed_recovery": {},
-          "fields": 4,
-          "generated_tokens": 72,
-          "median_seconds": 0.36250418762210757,
-          "p95_seconds": 0.3639995481236838,
-          "prompt_tokens": 843,
-          "relaxed_solved": 0,
-          "semantic_counts": {},
-          "solutions_given_expected_steps_correct": 0,
-          "solved": 0,
-          "stops": {
-            "final": 4
-          },
-          "strict_format": 0,
-          "tasks": 4,
-          "tasks_with_expected_steps_correct": 0,
-          "total_seconds": 1.4503135841805488
-        }
-      },
-      "overall": {
-        "completed": 32,
-        "correct_fields": 2,
-        "feed_recovery": {},
-        "fields": 64,
-        "generated_tokens": 1179,
-        "median_seconds": 0.47746027051471174,
-        "p95_seconds": 1.0804957580636256,
-        "prompt_tokens": 7517,
-        "relaxed_solved": 2,
-        "semantic_counts": {},
-        "solutions_given_expected_steps_correct": 0,
-        "solved": 2,
-        "stops": {
-          "final": 32
-        },
-        "strict_format": 5,
-        "tasks": 32,
-        "tasks_with_expected_steps_correct": 0,
-        "total_seconds": 19.77126925205812
-      },
-      "regraded": 32,
-      "settings": {
-        "adapter_sha256": null,
-        "checkpoint": {
-          "files": {
-            "model.safetensors": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b"
-          },
-          "model": "Qwen/Qwen3-0.6B",
-          "revision": "c1899de289a04d12100db370d81485cdf75e47ca"
-        },
-        "condition": {
-          "constrained": false,
-          "observations": false,
-          "shots": false,
-          "strong": false,
-          "thinking": false,
-          "tools": false
-        },
-        "dataset_sha256": "c69b1a6c3003b259c3148bbc9739fe06b4effb7741515a356958bdb3260cccc0",
-        "device": "mps",
-        "dtype": "torch.bfloat16",
-        "platform": "macOS-26.6.2-arm64-arm-64bit",
-        "sampling": {
-          "temperature": 0.7,
-          "top_k": 20,
-          "top_p": 0.8
-        },
-        "seed": 42,
-        "split": "validation",
-        "suite": "v1",
-        "system": "Solve the quantitative research task. Return exactly one JSON object of the form {\"answers\": {\"requested_field\": value}}. Use the exact field names and requested units. Use JSON numbers or booleans where requested and omit prose and Markdown.",
-        "task_ids": [
-          "validation-volatility-000",
-          "validation-volatility-001",
-          "validation-volatility-002",
-          "validation-volatility-003",
-          "validation-options-000",
-          "validation-options-001",
-          "validation-options-002",
-          "validation-options-003",
-          "validation-sharpe-000",
-          "validation-sharpe-001",
-          "validation-sharpe-002",
-          "validation-sharpe-003",
-          "validation-lookahead-000",
-          "validation-lookahead-001",
-          "validation-lookahead-002",
-          "validation-lookahead-003",
-          "validation-exposure-000",
-          "validation-exposure-001",
-          "validation-exposure-002",
-          "validation-exposure-003",
-          "validation-hypothesis-000",
-          "validation-hypothesis-001",
-          "validation-hypothesis-002",
-          "validation-hypothesis-003",
-          "validation-audit-000",
-          "validation-audit-001",
-          "validation-audit-002",
-          "validation-audit-003",
-          "validation-revision-000",
-          "validation-revision-001",
-          "validation-revision-002",
-          "validation-revision-003"
-        ],
-        "token_budget": 512
-      }
-    },
-    "schema": {
+    "Constrained JSON": {
       "by_distribution": {
         "v1": {
           "completed": 32,
@@ -884,7 +318,290 @@
         "token_budget": 512
       }
     },
-    "strong": {
+    "Plain": {
+      "by_distribution": {
+        "v1": {
+          "completed": 32,
+          "correct_fields": 2,
+          "feed_recovery": {},
+          "fields": 64,
+          "generated_tokens": 1179,
+          "median_seconds": 0.47746027051471174,
+          "p95_seconds": 1.0804957580636256,
+          "prompt_tokens": 7517,
+          "relaxed_solved": 2,
+          "semantic_counts": {},
+          "solutions_given_expected_steps_correct": 0,
+          "solved": 2,
+          "stops": {
+            "final": 32
+          },
+          "strict_format": 5,
+          "tasks": 32,
+          "tasks_with_expected_steps_correct": 0,
+          "total_seconds": 19.77126925205812
+        }
+      },
+      "by_family": {
+        "audit": {
+          "completed": 4,
+          "correct_fields": 2,
+          "feed_recovery": {},
+          "fields": 4,
+          "generated_tokens": 61,
+          "median_seconds": 0.3163142293924466,
+          "p95_seconds": 0.3209798268391751,
+          "prompt_tokens": 638,
+          "relaxed_solved": 2,
+          "semantic_counts": {},
+          "solutions_given_expected_steps_correct": 0,
+          "solved": 2,
+          "stops": {
+            "final": 4
+          },
+          "strict_format": 4,
+          "tasks": 4,
+          "tasks_with_expected_steps_correct": 0,
+          "total_seconds": 1.184905291767791
+        },
+        "exposure": {
+          "completed": 4,
+          "correct_fields": 0,
+          "feed_recovery": {},
+          "fields": 16,
+          "generated_tokens": 284,
+          "median_seconds": 1.0349526250502095,
+          "p95_seconds": 1.1190513580921106,
+          "prompt_tokens": 927,
+          "relaxed_solved": 0,
+          "semantic_counts": {},
+          "solutions_given_expected_steps_correct": 0,
+          "solved": 0,
+          "stops": {
+            "final": 4
+          },
+          "strict_format": 0,
+          "tasks": 4,
+          "tasks_with_expected_steps_correct": 0,
+          "total_seconds": 4.235408042324707
+        },
+        "hypothesis": {
+          "completed": 4,
+          "correct_fields": 0,
+          "feed_recovery": {},
+          "fields": 8,
+          "generated_tokens": 102,
+          "median_seconds": 0.44988612504675984,
+          "p95_seconds": 0.4530342391808517,
+          "prompt_tokens": 793,
+          "relaxed_solved": 0,
+          "semantic_counts": {},
+          "solutions_given_expected_steps_correct": 0,
+          "solved": 0,
+          "stops": {
+            "final": 4
+          },
+          "strict_format": 0,
+          "tasks": 4,
+          "tasks_with_expected_steps_correct": 0,
+          "total_seconds": 1.7951017080340534
+        },
+        "lookahead": {
+          "completed": 4,
+          "correct_fields": 0,
+          "feed_recovery": {},
+          "fields": 8,
+          "generated_tokens": 140,
+          "median_seconds": 0.629157979041338,
+          "p95_seconds": 0.6347624725312926,
+          "prompt_tokens": 1174,
+          "relaxed_solved": 0,
+          "semantic_counts": {},
+          "solutions_given_expected_steps_correct": 0,
+          "solved": 0,
+          "stops": {
+            "final": 4
+          },
+          "strict_format": 1,
+          "tasks": 4,
+          "tasks_with_expected_steps_correct": 0,
+          "total_seconds": 2.478493249276653
+        },
+        "options": {
+          "completed": 4,
+          "correct_fields": 0,
+          "feed_recovery": {},
+          "fields": 8,
+          "generated_tokens": 168,
+          "median_seconds": 0.6044218750903383,
+          "p95_seconds": 0.9529596125008537,
+          "prompt_tokens": 906,
+          "relaxed_solved": 0,
+          "semantic_counts": {},
+          "solutions_given_expected_steps_correct": 0,
+          "solved": 0,
+          "stops": {
+            "final": 4
+          },
+          "strict_format": 0,
+          "tasks": 4,
+          "tasks_with_expected_steps_correct": 0,
+          "total_seconds": 2.7232498333323747
+        },
+        "revision": {
+          "completed": 4,
+          "correct_fields": 0,
+          "feed_recovery": {},
+          "fields": 4,
+          "generated_tokens": 86,
+          "median_seconds": 0.42229439597576857,
+          "p95_seconds": 0.44088909736601634,
+          "prompt_tokens": 960,
+          "relaxed_solved": 0,
+          "semantic_counts": {},
+          "solutions_given_expected_steps_correct": 0,
+          "solved": 0,
+          "stops": {
+            "final": 4
+          },
+          "strict_format": 0,
+          "tasks": 4,
+          "tasks_with_expected_steps_correct": 0,
+          "total_seconds": 1.6966004169080406
+        },
+        "sharpe": {
+          "completed": 4,
+          "correct_fields": 0,
+          "feed_recovery": {},
+          "fields": 12,
+          "generated_tokens": 266,
+          "median_seconds": 0.9465123750269413,
+          "p95_seconds": 1.3158925839117726,
+          "prompt_tokens": 1276,
+          "relaxed_solved": 0,
+          "semantic_counts": {},
+          "solutions_given_expected_steps_correct": 0,
+          "solved": 0,
+          "stops": {
+            "final": 4
+          },
+          "strict_format": 0,
+          "tasks": 4,
+          "tasks_with_expected_steps_correct": 0,
+          "total_seconds": 4.20719712623395
+        },
+        "volatility": {
+          "completed": 4,
+          "correct_fields": 0,
+          "feed_recovery": {},
+          "fields": 4,
+          "generated_tokens": 72,
+          "median_seconds": 0.36250418762210757,
+          "p95_seconds": 0.3639995481236838,
+          "prompt_tokens": 843,
+          "relaxed_solved": 0,
+          "semantic_counts": {},
+          "solutions_given_expected_steps_correct": 0,
+          "solved": 0,
+          "stops": {
+            "final": 4
+          },
+          "strict_format": 0,
+          "tasks": 4,
+          "tasks_with_expected_steps_correct": 0,
+          "total_seconds": 1.4503135841805488
+        }
+      },
+      "overall": {
+        "completed": 32,
+        "correct_fields": 2,
+        "feed_recovery": {},
+        "fields": 64,
+        "generated_tokens": 1179,
+        "median_seconds": 0.47746027051471174,
+        "p95_seconds": 1.0804957580636256,
+        "prompt_tokens": 7517,
+        "relaxed_solved": 2,
+        "semantic_counts": {},
+        "solutions_given_expected_steps_correct": 0,
+        "solved": 2,
+        "stops": {
+          "final": 32
+        },
+        "strict_format": 5,
+        "tasks": 32,
+        "tasks_with_expected_steps_correct": 0,
+        "total_seconds": 19.77126925205812
+      },
+      "regraded": 32,
+      "settings": {
+        "adapter_sha256": null,
+        "checkpoint": {
+          "files": {
+            "model.safetensors": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b"
+          },
+          "model": "Qwen/Qwen3-0.6B",
+          "revision": "c1899de289a04d12100db370d81485cdf75e47ca"
+        },
+        "condition": {
+          "constrained": false,
+          "observations": false,
+          "shots": false,
+          "strong": false,
+          "thinking": false,
+          "tools": false
+        },
+        "dataset_sha256": "c69b1a6c3003b259c3148bbc9739fe06b4effb7741515a356958bdb3260cccc0",
+        "device": "mps",
+        "dtype": "torch.bfloat16",
+        "platform": "macOS-26.6.2-arm64-arm-64bit",
+        "sampling": {
+          "temperature": 0.7,
+          "top_k": 20,
+          "top_p": 0.8
+        },
+        "seed": 42,
+        "split": "validation",
+        "suite": "v1",
+        "system": "Solve the quantitative research task. Return exactly one JSON object of the form {\"answers\": {\"requested_field\": value}}. Use the exact field names and requested units. Use JSON numbers or booleans where requested and omit prose and Markdown.",
+        "task_ids": [
+          "validation-volatility-000",
+          "validation-volatility-001",
+          "validation-volatility-002",
+          "validation-volatility-003",
+          "validation-options-000",
+          "validation-options-001",
+          "validation-options-002",
+          "validation-options-003",
+          "validation-sharpe-000",
+          "validation-sharpe-001",
+          "validation-sharpe-002",
+          "validation-sharpe-003",
+          "validation-lookahead-000",
+          "validation-lookahead-001",
+          "validation-lookahead-002",
+          "validation-lookahead-003",
+          "validation-exposure-000",
+          "validation-exposure-001",
+          "validation-exposure-002",
+          "validation-exposure-003",
+          "validation-hypothesis-000",
+          "validation-hypothesis-001",
+          "validation-hypothesis-002",
+          "validation-hypothesis-003",
+          "validation-audit-000",
+          "validation-audit-001",
+          "validation-audit-002",
+          "validation-audit-003",
+          "validation-revision-000",
+          "validation-revision-001",
+          "validation-revision-002",
+          "validation-revision-003"
+        ],
+        "token_budget": 512
+      }
+    },
+    "Stronger system": {
       "by_distribution": {
         "v1": {
           "completed": 32,
@@ -1167,7 +884,7 @@
         "token_budget": 512
       }
     },
-    "think": {
+    "Thinking": {
       "by_distribution": {
         "v1": {
           "completed": 32,
@@ -1453,7 +1170,7 @@
         "token_budget": 512
       }
     },
-    "tool_shot": {
+    "Tool demonstration": {
       "by_distribution": {
         "v1": {
           "completed": 32,
@@ -1476,6 +1193,7 @@
             "expected_numbers": 332,
             "expected_steps": 32,
             "expected_units": 64,
+            "schema_valid_calls": 8,
             "selected_steps": 8,
             "valid_calls": 8
           },
@@ -1512,6 +1230,7 @@
             "expected_numbers": 0,
             "expected_steps": 0,
             "expected_units": 0,
+            "schema_valid_calls": 0,
             "selected_steps": 0,
             "valid_calls": 0
           },
@@ -1546,6 +1265,7 @@
             "expected_numbers": 44,
             "expected_steps": 4,
             "expected_units": 12,
+            "schema_valid_calls": 0,
             "selected_steps": 0,
             "valid_calls": 0
           },
@@ -1580,6 +1300,7 @@
             "expected_numbers": 40,
             "expected_steps": 4,
             "expected_units": 4,
+            "schema_valid_calls": 0,
             "selected_steps": 0,
             "valid_calls": 0
           },
@@ -1614,6 +1335,7 @@
             "expected_numbers": 68,
             "expected_steps": 4,
             "expected_units": 4,
+            "schema_valid_calls": 0,
             "selected_steps": 0,
             "valid_calls": 0
           },
@@ -1648,6 +1370,7 @@
             "expected_numbers": 24,
             "expected_steps": 4,
             "expected_units": 16,
+            "schema_valid_calls": 0,
             "selected_steps": 0,
             "valid_calls": 0
           },
@@ -1682,6 +1405,7 @@
             "expected_numbers": 36,
             "expected_steps": 4,
             "expected_units": 8,
+            "schema_valid_calls": 0,
             "selected_steps": 0,
             "valid_calls": 0
           },
@@ -1716,6 +1440,7 @@
             "expected_numbers": 80,
             "expected_steps": 8,
             "expected_units": 16,
+            "schema_valid_calls": 4,
             "selected_steps": 4,
             "valid_calls": 4
           },
@@ -1750,6 +1475,7 @@
             "expected_numbers": 40,
             "expected_steps": 4,
             "expected_units": 4,
+            "schema_valid_calls": 4,
             "selected_steps": 4,
             "valid_calls": 4
           },
@@ -1785,6 +1511,7 @@
           "expected_numbers": 332,
           "expected_steps": 32,
           "expected_units": 64,
+          "schema_valid_calls": 8,
           "selected_steps": 8,
           "valid_calls": 8
         },
@@ -1866,7 +1593,7 @@
         "token_budget": 512
       }
     },
-    "tools": {
+    "Tools": {
       "by_distribution": {
         "v1": {
           "completed": 32,
@@ -1889,6 +1616,7 @@
             "expected_numbers": 332,
             "expected_steps": 32,
             "expected_units": 64,
+            "schema_valid_calls": 0,
             "selected_steps": 0,
             "valid_calls": 0
           },
@@ -1925,6 +1653,7 @@
             "expected_numbers": 0,
             "expected_steps": 0,
             "expected_units": 0,
+            "schema_valid_calls": 0,
             "selected_steps": 0,
             "valid_calls": 0
           },
@@ -1959,6 +1688,7 @@
             "expected_numbers": 44,
             "expected_steps": 4,
             "expected_units": 12,
+            "schema_valid_calls": 0,
             "selected_steps": 0,
             "valid_calls": 0
           },
@@ -1993,6 +1723,7 @@
             "expected_numbers": 40,
             "expected_steps": 4,
             "expected_units": 4,
+            "schema_valid_calls": 0,
             "selected_steps": 0,
             "valid_calls": 0
           },
@@ -2027,6 +1758,7 @@
             "expected_numbers": 68,
             "expected_steps": 4,
             "expected_units": 4,
+            "schema_valid_calls": 0,
             "selected_steps": 0,
             "valid_calls": 0
           },
@@ -2061,6 +1793,7 @@
             "expected_numbers": 24,
             "expected_steps": 4,
             "expected_units": 16,
+            "schema_valid_calls": 0,
             "selected_steps": 0,
             "valid_calls": 0
           },
@@ -2095,6 +1828,7 @@
             "expected_numbers": 36,
             "expected_steps": 4,
             "expected_units": 8,
+            "schema_valid_calls": 0,
             "selected_steps": 0,
             "valid_calls": 0
           },
@@ -2129,6 +1863,7 @@
             "expected_numbers": 80,
             "expected_steps": 8,
             "expected_units": 16,
+            "schema_valid_calls": 0,
             "selected_steps": 0,
             "valid_calls": 0
           },
@@ -2163,6 +1898,7 @@
             "expected_numbers": 40,
             "expected_steps": 4,
             "expected_units": 4,
+            "schema_valid_calls": 0,
             "selected_steps": 0,
             "valid_calls": 0
           },
@@ -2198,6 +1934,7 @@
           "expected_numbers": 332,
           "expected_steps": 32,
           "expected_units": 64,
+          "schema_valid_calls": 0,
           "selected_steps": 0,
           "valid_calls": 0
         },
@@ -2242,6 +1979,289 @@
         "split": "validation",
         "suite": "v1",
         "system": "You are checking a quantitative research result. Use the conventions in this question. Check the frequency, units, sign, and whether an input is available at the time it is used. Keep full precision through intermediate calculations. Compare the final numbers with the specified threshold or rule before answering. Return exactly one JSON object with an \"answers\" object containing only the exact requested keys and correctly typed values. If a calculator applies, use it with every required argument. Match time scales and units; do not use a default that conflicts with the question. Use intermediate results to build later calls when needed. Check each tool result and use error feedback to correct inputs.",
+        "task_ids": [
+          "validation-volatility-000",
+          "validation-volatility-001",
+          "validation-volatility-002",
+          "validation-volatility-003",
+          "validation-options-000",
+          "validation-options-001",
+          "validation-options-002",
+          "validation-options-003",
+          "validation-sharpe-000",
+          "validation-sharpe-001",
+          "validation-sharpe-002",
+          "validation-sharpe-003",
+          "validation-lookahead-000",
+          "validation-lookahead-001",
+          "validation-lookahead-002",
+          "validation-lookahead-003",
+          "validation-exposure-000",
+          "validation-exposure-001",
+          "validation-exposure-002",
+          "validation-exposure-003",
+          "validation-hypothesis-000",
+          "validation-hypothesis-001",
+          "validation-hypothesis-002",
+          "validation-hypothesis-003",
+          "validation-audit-000",
+          "validation-audit-001",
+          "validation-audit-002",
+          "validation-audit-003",
+          "validation-revision-000",
+          "validation-revision-001",
+          "validation-revision-002",
+          "validation-revision-003"
+        ],
+        "token_budget": 512
+      }
+    },
+    "Verified observations": {
+      "by_distribution": {
+        "v1": {
+          "completed": 32,
+          "correct_fields": 0,
+          "feed_recovery": {},
+          "fields": 64,
+          "generated_tokens": 1557,
+          "median_seconds": 0.795776354148984,
+          "p95_seconds": 1.233808273205068,
+          "prompt_tokens": 9851,
+          "relaxed_solved": 16,
+          "semantic_counts": {},
+          "solutions_given_expected_steps_correct": 0,
+          "solved": 0,
+          "stops": {
+            "final": 32
+          },
+          "strict_format": 0,
+          "tasks": 32,
+          "tasks_with_expected_steps_correct": 0,
+          "total_seconds": 25.97295054141432
+        }
+      },
+      "by_family": {
+        "audit": {
+          "completed": 4,
+          "correct_fields": 0,
+          "feed_recovery": {},
+          "fields": 4,
+          "generated_tokens": 162,
+          "median_seconds": 0.6391362085705623,
+          "p95_seconds": 0.7038632606039755,
+          "prompt_tokens": 758,
+          "relaxed_solved": 0,
+          "semantic_counts": {},
+          "solutions_given_expected_steps_correct": 0,
+          "solved": 0,
+          "stops": {
+            "final": 4
+          },
+          "strict_format": 0,
+          "tasks": 4,
+          "tasks_with_expected_steps_correct": 0,
+          "total_seconds": 2.593660417944193
+        },
+        "exposure": {
+          "completed": 4,
+          "correct_fields": 0,
+          "feed_recovery": {},
+          "fields": 16,
+          "generated_tokens": 326,
+          "median_seconds": 1.2381216461071745,
+          "p95_seconds": 1.3881535000167786,
+          "prompt_tokens": 1354,
+          "relaxed_solved": 4,
+          "semantic_counts": {},
+          "solutions_given_expected_steps_correct": 0,
+          "solved": 0,
+          "stops": {
+            "final": 4
+          },
+          "strict_format": 0,
+          "tasks": 4,
+          "tasks_with_expected_steps_correct": 0,
+          "total_seconds": 5.074619167251512
+        },
+        "hypothesis": {
+          "completed": 4,
+          "correct_fields": 0,
+          "feed_recovery": {},
+          "fields": 8,
+          "generated_tokens": 169,
+          "median_seconds": 0.6963625835487619,
+          "p95_seconds": 0.8542828769073821,
+          "prompt_tokens": 1091,
+          "relaxed_solved": 1,
+          "semantic_counts": {},
+          "solutions_given_expected_steps_correct": 0,
+          "solved": 0,
+          "stops": {
+            "final": 4
+          },
+          "strict_format": 0,
+          "tasks": 4,
+          "tasks_with_expected_steps_correct": 0,
+          "total_seconds": 2.835901834303513
+        },
+        "lookahead": {
+          "completed": 4,
+          "correct_fields": 0,
+          "feed_recovery": {},
+          "fields": 8,
+          "generated_tokens": 178,
+          "median_seconds": 0.8092214374337345,
+          "p95_seconds": 0.822508570633363,
+          "prompt_tokens": 1451,
+          "relaxed_solved": 2,
+          "semantic_counts": {},
+          "solutions_given_expected_steps_correct": 0,
+          "solved": 0,
+          "stops": {
+            "final": 4
+          },
+          "strict_format": 0,
+          "tasks": 4,
+          "tasks_with_expected_steps_correct": 0,
+          "total_seconds": 3.1135787488892674
+        },
+        "options": {
+          "completed": 4,
+          "correct_fields": 0,
+          "feed_recovery": {},
+          "fields": 8,
+          "generated_tokens": 197,
+          "median_seconds": 0.8057082081213593,
+          "p95_seconds": 0.8284586829598993,
+          "prompt_tokens": 1175,
+          "relaxed_solved": 1,
+          "semantic_counts": {},
+          "solutions_given_expected_steps_correct": 0,
+          "solved": 0,
+          "stops": {
+            "final": 4
+          },
+          "strict_format": 0,
+          "tasks": 4,
+          "tasks_with_expected_steps_correct": 0,
+          "total_seconds": 3.232304041273892
+        },
+        "revision": {
+          "completed": 4,
+          "correct_fields": 0,
+          "feed_recovery": {},
+          "fields": 4,
+          "generated_tokens": 146,
+          "median_seconds": 0.683796041412279,
+          "p95_seconds": 0.6971834972850047,
+          "prompt_tokens": 1238,
+          "relaxed_solved": 4,
+          "semantic_counts": {},
+          "solutions_given_expected_steps_correct": 0,
+          "solved": 0,
+          "stops": {
+            "final": 4
+          },
+          "strict_format": 0,
+          "tasks": 4,
+          "tasks_with_expected_steps_correct": 0,
+          "total_seconds": 2.602207373827696
+        },
+        "sharpe": {
+          "completed": 4,
+          "correct_fields": 0,
+          "feed_recovery": {},
+          "fields": 12,
+          "generated_tokens": 232,
+          "median_seconds": 0.9886037500109524,
+          "p95_seconds": 0.9909959847922437,
+          "prompt_tokens": 1666,
+          "relaxed_solved": 0,
+          "semantic_counts": {},
+          "solutions_given_expected_steps_correct": 0,
+          "solved": 0,
+          "stops": {
+            "final": 4
+          },
+          "strict_format": 0,
+          "tasks": 4,
+          "tasks_with_expected_steps_correct": 0,
+          "total_seconds": 3.9488873328082263
+        },
+        "volatility": {
+          "completed": 4,
+          "correct_fields": 0,
+          "feed_recovery": {},
+          "fields": 4,
+          "generated_tokens": 147,
+          "median_seconds": 0.6812181459972635,
+          "p95_seconds": 0.6958715956192464,
+          "prompt_tokens": 1118,
+          "relaxed_solved": 4,
+          "semantic_counts": {},
+          "solutions_given_expected_steps_correct": 0,
+          "solved": 0,
+          "stops": {
+            "final": 4
+          },
+          "strict_format": 0,
+          "tasks": 4,
+          "tasks_with_expected_steps_correct": 0,
+          "total_seconds": 2.5717916251160204
+        }
+      },
+      "overall": {
+        "completed": 32,
+        "correct_fields": 0,
+        "feed_recovery": {},
+        "fields": 64,
+        "generated_tokens": 1557,
+        "median_seconds": 0.795776354148984,
+        "p95_seconds": 1.233808273205068,
+        "prompt_tokens": 9851,
+        "relaxed_solved": 16,
+        "semantic_counts": {},
+        "solutions_given_expected_steps_correct": 0,
+        "solved": 0,
+        "stops": {
+          "final": 32
+        },
+        "strict_format": 0,
+        "tasks": 32,
+        "tasks_with_expected_steps_correct": 0,
+        "total_seconds": 25.97295054141432
+      },
+      "regraded": 32,
+      "settings": {
+        "adapter_sha256": null,
+        "checkpoint": {
+          "files": {
+            "model.safetensors": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b"
+          },
+          "model": "Qwen/Qwen3-0.6B",
+          "revision": "c1899de289a04d12100db370d81485cdf75e47ca"
+        },
+        "condition": {
+          "constrained": false,
+          "observations": true,
+          "shots": false,
+          "strong": true,
+          "thinking": false,
+          "tools": false
+        },
+        "dataset_sha256": "c69b1a6c3003b259c3148bbc9739fe06b4effb7741515a356958bdb3260cccc0",
+        "device": "mps",
+        "dtype": "torch.bfloat16",
+        "platform": "macOS-26.6.2-arm64-arm-64bit",
+        "sampling": {
+          "temperature": 0.7,
+          "top_k": 20,
+          "top_p": 0.8
+        },
+        "seed": 42,
+        "split": "validation",
+        "suite": "v1",
+        "system": "You are checking a quantitative research result. Use the conventions in this question. Check the frequency, units, sign, and whether an input is available at the time it is used. Keep full precision through intermediate calculations. Compare the final numbers with the specified threshold or rule before answering. Return exactly one JSON object with an \"answers\" object containing only the exact requested keys and correctly typed values.",
         "task_ids": [
           "validation-volatility-000",
           "validation-volatility-001",
