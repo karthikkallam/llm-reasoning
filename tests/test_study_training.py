@@ -1,0 +1,224 @@
+import functools
+import inspect
+import json
+import shutil
+
+import pytest
+
+from llm_reasoning.agent import messages_for
+from llm_reasoning.study import train
+from llm_reasoning.study.benchmark import StudyBenchmark
+from llm_reasoning.study.calculators import STUDY_SCHEMAS
+from llm_reasoning.study.environment import StudyEnvironment
+from llm_reasoning.study.evaluate import CONDITIONS, feed_recovery
+from llm_reasoning.study.rewards import invalid_calls
+from llm_reasoning.training import TrainingRun
+
+pytestmark = pytest.mark.training
+
+
+def _tiny_lm():
+    torch = pytest.importorskip("torch")
+    from transformers import Qwen3Config, Qwen3ForCausalLM
+
+    with torch.random.fork_rng():
+        torch.manual_seed(93)
+        return Qwen3ForCausalLM(
+            Qwen3Config(
+                vocab_size=32,
+                hidden_size=32,
+                intermediate_size=64,
+                num_hidden_layers=1,
+                num_attention_heads=4,
+                num_key_value_heads=2,
+                head_dim=8,
+                max_position_embeddings=4096,
+                pad_token_id=0,
+                bos_token_id=2,
+                eos_token_id=3,
+            )
+        )
+
+
+def _tiny_tokenizer():
+    pytest.importorskip("trl")
+    from tokenizers import Tokenizer
+    from tokenizers.models import WordLevel
+    from tokenizers.pre_tokenizers import WhitespaceSplit
+    from transformers import PreTrainedTokenizerFast
+
+    markers = [
+        "[pad]",
+        "[unk]",
+        "[bos]",
+        "[eos]",
+        "[system]",
+        "[user]",
+        "[assistant]",
+        "[tool]",
+        "[inventory]",
+        "[call]",
+        "[answer]",
+    ]
+    backend = Tokenizer(WordLevel({token: i for i, token in enumerate(markers)}, unk_token="[unk]"))
+    backend.pre_tokenizer = WhitespaceSplit()
+    tokenizer = PreTrainedTokenizerFast(
+        tokenizer_object=backend,
+        pad_token="[pad]",
+        unk_token="[unk]",
+        bos_token="[bos]",
+        eos_token="[eos]",
+        additional_special_tokens=markers[4:],
+        model_max_length=4096,
+    )
+    tokenizer.chat_template = """
+{%- if tools %}{{ "[inventory] " ~ (tools | tojson) ~ " " }}{% endif -%}
+{%- for message in messages %}
+{{ "[" ~ message.role ~ "] " }}
+{%- if message.role == "assistant" %}
+{% generation %}{% if message.tool_calls %}{{ "[call] " }}{% else %}{{ "[answer] " }}{% endif %}{{ message.content ~ " [eos] " }}{% endgeneration %}
+{%- else %}{{ message.content ~ " [eos] " }}{% endif %}
+{%- endfor %}
+{%- if add_generation_prompt %}{{ "[assistant] " }}{% endif %}
+""".strip()
+    return tokenizer
+
+
+def test_real_trainer_masks_prompts_updates_lora_and_reloads(tmp_path, monkeypatch):
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("trl")
+    from peft import PeftModel
+    from safetensors.torch import load_file
+
+    torch.set_num_threads(2)
+    tokenizer = _tiny_tokenizer()
+    benchmark = StudyBenchmark()
+    ordered = train.training_rows(benchmark, 1)
+    records = train.supervised_records(benchmark, ordered, "tools")
+    first = records[0]
+    initial = ordered[0].public()
+    prompt = messages_for(initial, True, system=CONDITIONS["tools"].system)
+    inference = tokenizer.apply_chat_template(
+        prompt,
+        tools=STUDY_SCHEMAS,
+        add_generation_prompt=True,
+        tokenize=True,
+        return_dict=False,
+    )
+    supervision = tokenizer.apply_chat_template(
+        first["messages"],
+        tools=STUDY_SCHEMAS,
+        return_assistant_tokens_mask=True,
+        tokenize=True,
+    )
+    assert supervision["input_ids"][: len(inference)] == inference
+    assert not any(supervision["assistant_masks"][: len(inference)])
+
+    settings = train.SFTSettings(
+        examples_per_family=1,
+        steps=2,
+        save_steps=1,
+        batch=1,
+        accumulation=1,
+        trajectory="tools",
+        wandb=False,
+    )
+    monkeypatch.setattr(train, "_load_policy", lambda *_args: _tiny_lm())
+    monkeypatch.setattr(train, "load_tokenizer", lambda _path: tokenizer)
+    output = tmp_path / "fit"
+    save = train._save_result
+    final_logits = None
+
+    def check_trainer(run, trainer, processing, metadata, **kwargs):
+        nonlocal final_logits
+        sample = trainer.train_dataset[0]
+        ids = sample["input_ids"]
+        labels = sample["labels"]
+        for marker in ("[inventory]", "[user]", "[tool]"):
+            marker_id = tokenizer.convert_tokens_to_ids(marker)
+            assert any(
+                token == marker_id and label == -100
+                for token, label in zip(ids, labels, strict=True)
+            )
+        for marker in ("[call]", "[answer]"):
+            marker_id = tokenizer.convert_tokens_to_ids(marker)
+            assert any(
+                token == marker_id and label == marker_id
+                for token, label in zip(ids, labels, strict=True)
+            )
+        trainer.model.eval()
+        with torch.no_grad():
+            final_logits = trainer.model(torch.tensor([[2, 5, 6]])).logits.detach().clone()
+        return save(run, trainer, processing, metadata, **kwargs)
+
+    monkeypatch.setattr(train, "_save_result", check_trainer)
+    result = train.train_sft(benchmark, TrainingRun(output, device="cpu"), settings)
+    assert result["optimizer_steps"] == 2
+    assert any(row.get("grad_norm", 0) > 0 for row in result["history"])
+    tensors = load_file(output / "adapter/adapter_model.safetensors")
+    assert any(
+        name.endswith("lora_B.weight") and value.abs().max() > 0 for name, value in tensors.items()
+    )
+    stored = PeftModel.from_pretrained(_tiny_lm(), str(output / "adapter")).eval()
+    with torch.no_grad():
+        torch.testing.assert_close(stored(torch.tensor([[2, 5, 6]])).logits, final_logits)
+
+    resumed = tmp_path / "resumed"
+    resumed.mkdir()
+    shutil.copyfile(output / "configuration.json", resumed / "configuration.json")
+    checkpoint = resumed / "checkpoint-1"
+    shutil.copytree(output / "checkpoint-1", checkpoint)
+    before_resume = final_logits
+    result = train.train_sft(
+        benchmark, TrainingRun(resumed, device="cpu", resume=checkpoint), settings
+    )
+    assert result["optimizer_steps"] == 2
+    torch.testing.assert_close(final_logits, before_resume)
+
+
+def test_rollout_tool_contract_and_state_match_inference():
+    pytest.importorskip("transformers")
+    from transformers.utils import get_json_schema
+
+    benchmark = StudyBenchmark()
+    task = next(row.public() for row in benchmark.tasks("train") if row.id == "train-revision-000")
+    plan = benchmark.procedures("train")[task.id]
+    factory = functools.partial(StudyEnvironment, {task.id: task}, {task.id: plan})
+    left, right = factory(), factory()
+    left.reset(task.id)
+    right.reset(task.id)
+    expected = {tool["function"]["name"]: tool["function"]["parameters"] for tool in STUDY_SCHEMAS}
+    methods = {
+        name: method
+        for name, method in inspect.getmembers(left, predicate=inspect.ismethod)
+        if not name.startswith("_") and name != "reset"
+    }
+    assert methods.keys() == expected.keys()
+    for name, method in methods.items():
+        schema = get_json_schema(method)["function"]["parameters"]
+        assert set(schema["required"]) == set(expected[name]["required"])
+    inference = plan.episode(task)
+    for event in plan.events:
+        result = methods[event.call.name](**json.loads(event.call.arguments))
+        assert result == inference.invoke(event.call).render()
+    assert right.episode.invocations == []
+    assert invalid_calls(left.episode.invocations) == 0
+    assert feed_recovery(left.episode.invocations)["recovered"]
+    left.reset(task.id)
+    assert left.episode.invocations == right.episode.invocations == []
+
+
+def test_hugging_face_reads_v2_public_splits_offline():
+    datasets = pytest.importorskip("datasets")
+    from pathlib import Path
+
+    root = Path("data/v2").resolve()
+    files = {split: str(root / f"{split}.jsonl") for split in ("train", "validation", "test")}
+    splits = datasets.load_dataset("json", data_files=files)
+    assert {split: len(rows) for split, rows in splits.items()} == {
+        "train": 4000,
+        "validation": 400,
+        "test": 800,
+    }
+    assert len(splits["test"].filter(lambda row: row["distribution"] == "ood")) == 400
+    assert "answers" not in splits["test"].column_names
