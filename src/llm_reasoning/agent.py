@@ -59,8 +59,10 @@ class Attempt(Contract):
     elapsed_ms: float
 
 
-def messages_for(task: Task, tools_enabled: bool, shots: Sequence[Message] = ()) -> list[Message]:
-    instruction = SYSTEM + (TOOL_GUIDANCE if tools_enabled else "")
+def messages_for(
+    task: Task, tools_enabled: bool, shots: Sequence[Message] = (), *, system: str = SYSTEM
+) -> list[Message]:
+    instruction = system + (TOOL_GUIDANCE if tools_enabled else "")
     return [
         {"role": "system", "content": instruction},
         *shots,
@@ -102,10 +104,15 @@ def run_agent(
     tools_enabled: bool = False,
     shots: Sequence[Message] = (),
     seed: int = 42,
+    system: str = SYSTEM,
+    episode: Episode | None = None,
+    schemas: list[dict] | None = None,
+    token_budget: int = MAX_GENERATED_TOKENS,
 ) -> Attempt:
-    messages = messages_for(task, tools_enabled, shots)
-    tools = tool_schemas() if tools_enabled else []
-    episode = Episode(task, MAX_CALLS)
+    messages = messages_for(task, tools_enabled, shots, system=system)
+    tools = (tool_schemas() if schemas is None else schemas) if tools_enabled else []
+    if episode is None:
+        episode = Episode(task, MAX_CALLS)
     started = time.perf_counter()
     turns = []
     consumed = 0
@@ -122,7 +129,7 @@ def run_agent(
         )
 
     for index in range(MAX_TURNS if tools_enabled else 1):
-        remaining = MAX_GENERATED_TOKENS - consumed
+        remaining = token_budget - consumed
         generated = backend.generate(messages, tools, remaining, seed + index)
         if not 0 <= generated.tokens <= remaining:
             raise BackendError("Backend returned token usage outside the requested budget.")
@@ -138,7 +145,7 @@ def run_agent(
                 answer = parse_answer(generated.content) if not calls else None
             except (ValueError, RecursionError):
                 answer = None
-            stop = "token_limit" if answer is None and consumed == MAX_GENERATED_TOKENS else "final"
+            stop = "token_limit" if answer is None and consumed == token_budget else "final"
             return finish(stop, answer)
         messages.append(
             {
@@ -148,7 +155,7 @@ def run_agent(
             }
         )
         for call in calls:
-            if len(episode.invocations) == MAX_CALLS:
+            if len(episode.invocations) == episode.max_calls:
                 return finish("tool_limit")
             observation = episode.invoke(call)
             if episode.submission is not None:
@@ -161,6 +168,6 @@ def run_agent(
                     "content": observation.render(),
                 }
             )
-        if consumed == MAX_GENERATED_TOKENS:
+        if consumed == token_budget:
             return finish("token_limit")
     return finish("turn_limit")

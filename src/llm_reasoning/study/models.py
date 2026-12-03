@@ -1,0 +1,262 @@
+"""Pinned Qwen checkpoints and matched decoding for the study."""
+
+import threading
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+from ..agent import BackendError, Generation, Message, qwen_generation
+from ..backends import MODEL_ID, MODEL_REVISION, MODEL_SHA256, select_device
+from ..dataset import digest_file
+from ..schema import Task
+
+CONTEXT_TOKENS = 8192
+
+
+@dataclass(frozen=True)
+class Checkpoint:
+    model: str
+    revision: str
+    files: dict[str, str]
+
+
+CHECKPOINTS = {
+    "0.6b": Checkpoint(MODEL_ID, MODEL_REVISION, {"model.safetensors": MODEL_SHA256}),
+    "1.7b": Checkpoint(
+        "Qwen/Qwen3-1.7B",
+        "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+        {
+            "model-00001-of-00002.safetensors": (
+                "169ad53ec313c3a34b06c0809216e4fc072cce444a5d4ff2b59690d064130ed5"
+            ),
+            "model-00002-of-00002.safetensors": (
+                "912becff8d60672aa8628ef08c05898d9adf17c2ad4ae3caf99b065622fdeff9"
+            ),
+        },
+    ),
+    "4b": Checkpoint(
+        "Qwen/Qwen3-4B",
+        "1cfa9a7208912126459214e8b04321603b3df60c",
+        {
+            "model-00001-of-00003.safetensors": (
+                "328a91d3122359d5547f9d79521205bc0a46e1f79a792dfe650e99fc2d651223"
+            ),
+            "model-00002-of-00003.safetensors": (
+                "6cd087b316306a68c562436b5492edbcf6e16c6dba3a1308279caa5a58e21ca5"
+            ),
+            "model-00003-of-00003.safetensors": (
+                "e4bf436957184f4eeb86a80e9db394503f1f56446b2e6b7edeac5b81470f4ca1"
+            ),
+        },
+    ),
+}
+
+
+def checkpoint_dir(size: str, local: Path | None) -> Path:
+    checkpoint = CHECKPOINTS[size]
+    if local is None:
+        from huggingface_hub import snapshot_download
+
+        local = Path(
+            snapshot_download(
+                checkpoint.model,
+                revision=checkpoint.revision,
+                allow_patterns=[
+                    *checkpoint.files,
+                    "model.safetensors.index.json",
+                    "config.json",
+                    "generation_config.json",
+                    "tokenizer*.json",
+                    "merges.txt",
+                    "vocab.json",
+                ],
+                token=False,
+            )
+        )
+    for filename, sha in checkpoint.files.items():
+        if digest_file(local / filename) != sha:
+            raise ValueError(f"Unexpected SHA-256 for {local / filename}.")
+    return local
+
+
+def answer_schema(task: Task) -> dict:
+    field_types = {"number": "number", "integer": "integer", "boolean": "boolean"}
+    shape = {}
+    for field in task.fields:
+        if field.kind == "category":
+            shape[field.name] = {"type": "string", "enum": list(field.choices)}
+        else:
+            shape[field.name] = {"type": field_types[field.kind]}
+    return {
+        "type": "object",
+        "properties": {
+            "answers": {
+                "type": "object",
+                "properties": shape,
+                "required": list(shape),
+                "additionalProperties": False,
+            }
+        },
+        "required": ["answers"],
+        "additionalProperties": False,
+    }
+
+
+def qwen_grammar_tokens(tokenizer):
+    """Adapt Qwen's byte-level tokenizer to the format enforcer's public core."""
+    from lmformatenforcer import TokenEnforcerTokenizerData
+
+    special = set(tokenizer.all_special_ids)
+    ids = sorted(set(tokenizer.get_vocab().values()) - special)
+    fragments = tokenizer.batch_decode([[i] for i in ids], clean_up_tokenization_spaces=False)
+    tokens = [
+        (token, fragment, False)
+        for token, fragment in zip(ids, fragments, strict=True)
+        if fragment and "\ufffd" not in fragment
+    ]
+
+    def decode(sequence):
+        return tokenizer.decode(sequence, clean_up_tokenization_spaces=False)
+
+    return TokenEnforcerTokenizerData(tokens, decode, tokenizer.eos_token_id, False, len(tokenizer))
+
+
+def answer_text(text: str, thinking: bool) -> str:
+    if thinking and "</think>" in text:
+        return text.rsplit("</think>", 1)[1].lstrip()
+    if thinking and text.lstrip().startswith("<think>"):
+        return ""
+    return text
+
+
+@dataclass(frozen=True)
+class Sampling:
+    temperature: float = 0.7
+    top_p: float = 0.8
+    top_k: int = 20
+
+    def options(self) -> dict:
+        if self.temperature == 0:
+            return {"do_sample": False, "temperature": None, "top_p": None, "top_k": None}
+        return {
+            "do_sample": True,
+            "temperature": self.temperature,
+            "top_p": self.top_p,
+            "top_k": self.top_k,
+            "min_p": 0.0,
+        }
+
+
+DEFAULT_SAMPLING = Sampling()
+
+
+class StudyBackend:
+    def __init__(
+        self,
+        size: str,
+        model_path: Path | None = None,
+        adapter: Path | None = None,
+        device: str = "auto",
+        *,
+        tokenizer=None,
+        model=None,
+    ) -> None:
+        import torch
+        from transformers import AutoModelForCausalLM
+
+        from ..backends import load_tokenizer
+
+        self.device = select_device(device)
+        self.dtype = (
+            torch.float32
+            if self.device == "cpu"
+            else torch.float16
+            if self.device == "cuda" and not torch.cuda.is_bf16_supported()
+            else torch.bfloat16
+        )
+        if tokenizer is None or model is None:
+            model_path = checkpoint_dir(size, model_path)
+        self.tokenizer = tokenizer if tokenizer is not None else load_tokenizer(model_path)
+        self.model = (
+            model
+            if model is not None
+            else AutoModelForCausalLM.from_pretrained(
+                model_path,
+                dtype=self.dtype,
+                device_map={"": self.device},
+                use_safetensors=True,
+                trust_remote_code=False,
+                local_files_only=True,
+            )
+        )
+        if adapter is not None:
+            from peft import PeftConfig, PeftModel
+
+            config = PeftConfig.from_pretrained(str(adapter))
+            checkpoint = CHECKPOINTS[size]
+            if (
+                config.base_model_name_or_path != checkpoint.model
+                or config.revision != checkpoint.revision
+            ):
+                raise ValueError("Adapter was trained over a different base checkpoint.")
+            self.model = PeftModel.from_pretrained(self.model, str(adapter))
+        self.model.eval()
+        self._lock = threading.Lock()
+        self._grammar_tokenizer = None
+        self.begin()
+
+    def begin(
+        self,
+        *,
+        thinking: bool = False,
+        sampling: Sampling = DEFAULT_SAMPLING,
+        constrained_task: Task | None = None,
+    ) -> None:
+        self.thinking = thinking
+        self.sampling = sampling
+        self.generations: list[dict] = []
+        self.prefix_allowed = None
+        if constrained_task is not None:
+            from lmformatenforcer import JsonSchemaParser, TokenEnforcer
+
+            if self._grammar_tokenizer is None:
+                self._grammar_tokenizer = qwen_grammar_tokens(self.tokenizer)
+            enforcer = TokenEnforcer(
+                self._grammar_tokenizer, JsonSchemaParser(answer_schema(constrained_task))
+            )
+
+            def allowed_tokens(_batch, prefix):
+                return enforcer.get_allowed_tokens(prefix.tolist()).allowed_tokens
+
+            self.prefix_allowed = allowed_tokens
+
+    def generate(
+        self, messages: Sequence[Message], tools: list[dict], max_tokens: int, seed: int
+    ) -> Generation:
+        import torch
+
+        encoded = self.tokenizer.apply_chat_template(
+            list(messages),
+            tools=tools or None,
+            enable_thinking=self.thinking,
+            add_generation_prompt=True,
+            tokenize=True,
+            return_dict=True,
+            return_tensors="pt",
+        )
+        prompt_tokens = encoded["input_ids"].shape[-1]
+        if prompt_tokens + max_tokens > CONTEXT_TOKENS:
+            raise BackendError("The conversation exceeds the study context budget.")
+        with self._lock, torch.inference_mode():
+            torch.manual_seed(seed)
+            completion = self.model.generate(
+                **encoded.to(self.device),
+                max_new_tokens=max_tokens,
+                prefix_allowed_tokens_fn=self.prefix_allowed,
+                pad_token_id=self.tokenizer.pad_token_id,
+                **self.sampling.options(),
+            )
+        new_tokens = completion[0, prompt_tokens:]
+        text = self.tokenizer.decode(new_tokens, skip_special_tokens=True)
+        self.generations.append({"text": text, "prompt_tokens": prompt_tokens})
+        return qwen_generation(answer_text(text, self.thinking), len(new_tokens))
