@@ -1,0 +1,66 @@
+{
+  "adapter_sha256": null,
+  "checkpoint": {
+    "files": {
+      "model.safetensors": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b"
+    },
+    "model": "Qwen/Qwen3-0.6B",
+    "revision": "c1899de289a04d12100db370d81485cdf75e47ca"
+  },
+  "condition": {
+    "constrained": false,
+    "observations": true,
+    "shots": false,
+    "strong": true,
+    "thinking": false,
+    "tools": false
+  },
+  "dataset_sha256": "c69b1a6c3003b259c3148bbc9739fe06b4effb7741515a356958bdb3260cccc0",
+  "device": "mps",
+  "dtype": "torch.bfloat16",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "sampling": {
+    "temperature": 0.7,
+    "top_k": 20,
+    "top_p": 0.8
+  },
+  "seed": 42,
+  "split": "validation",
+  "suite": "v1",
+  "system": "You are checking a quantitative research result. Use the conventions in this question. Check the frequency, units, sign, and whether an input is available at the time it is used. Keep full precision through intermediate calculations. Compare the final numbers with the specified threshold or rule before answering. Return exactly one JSON object with an \"answers\" object containing only the exact requested keys and correctly typed values.",
+  "task_ids": [
+    "validation-volatility-000",
+    "validation-volatility-001",
+    "validation-volatility-002",
+    "validation-volatility-003",
+    "validation-options-000",
+    "validation-options-001",
+    "validation-options-002",
+    "validation-options-003",
+    "validation-sharpe-000",
+    "validation-sharpe-001",
+    "validation-sharpe-002",
+    "validation-sharpe-003",
+    "validation-lookahead-000",
+    "validation-lookahead-001",
+    "validation-lookahead-002",
+    "validation-lookahead-003",
+    "validation-exposure-000",
+    "validation-exposure-001",
+    "validation-exposure-002",
+    "validation-exposure-003",
+    "validation-hypothesis-000",
+    "validation-hypothesis-001",
+    "validation-hypothesis-002",
+    "validation-hypothesis-003",
+    "validation-audit-000",
+    "validation-audit-001",
+    "validation-audit-002",
+    "validation-audit-003",
+    "validation-revision-000",
+    "validation-revision-001",
+    "validation-revision-002",
+    "validation-revision-003"
+  ],
+  "token_budget": 512
+}

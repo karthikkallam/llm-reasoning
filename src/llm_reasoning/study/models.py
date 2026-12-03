@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..agent import BackendError, Generation, Message, qwen_generation
+from ..agent import MAX_CALLS, BackendError, Generation, Message, qwen_generation
 from ..backends import MODEL_ID, MODEL_REVISION, MODEL_SHA256, select_device
 from ..dataset import digest_file
 from ..schema import Task
@@ -241,11 +241,13 @@ class StudyBackend:
         thinking: bool = False,
         sampling: Sampling = DEFAULT_SAMPLING,
         constrained_task: Task | None = None,
+        constrain_after_calls: bool = False,
     ) -> None:
         self.thinking = thinking
         self.sampling = sampling
         self.generations: list[dict] = []
         self.prefix_allowed = None
+        self.constrain_after_calls = constrain_after_calls
         if constrained_task is not None:
             from lmformatenforcer import JsonSchemaParser, TokenEnforcer
 
@@ -277,12 +279,21 @@ class StudyBackend:
         prompt_tokens = encoded["input_ids"].shape[-1]
         if prompt_tokens + max_tokens > CONTEXT_TOKENS:
             raise BackendError("The conversation exceeds the study context budget.")
+        prefix_allowed = self.prefix_allowed
+        if self.constrain_after_calls:
+            responses = 0
+            for message in reversed(messages):
+                if message["role"] == "user":
+                    break
+                responses += message["role"] == "tool"
+            if responses < MAX_CALLS:
+                prefix_allowed = None
         with self._lock, torch.inference_mode():
             torch.manual_seed(seed)
             completion = self.model.generate(
                 **encoded.to(self.device),
                 max_new_tokens=max_tokens,
-                prefix_allowed_tokens_fn=self.prefix_allowed,
+                prefix_allowed_tokens_fn=prefix_allowed,
                 pad_token_id=self.tokenizer.pad_token_id,
                 **self.sampling.options(),
             )

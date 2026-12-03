@@ -65,7 +65,8 @@
         "parseable": 160,
         "solved": 8,
         "tasks": 160
-      }
+      },
+      "weekly_sharpe_reported_periods_per_year": {}
     },
     "base_tools": {
       "by_family": {
@@ -252,7 +253,8 @@
         "solved": 10,
         "tasks": 160,
         "valid_calls": 0
-      }
+      },
+      "weekly_sharpe_reported_periods_per_year": {}
     },
     "base_zero": {
       "by_family": {
@@ -335,7 +337,8 @@
         "relaxed_solved": 0,
         "solved": 10,
         "tasks": 160
-      }
+      },
+      "weekly_sharpe_reported_periods_per_year": {}
     },
     "grpo_tools": {
       "by_family": {
@@ -532,6 +535,10 @@
         "solved_given_all_steps_correct": 54,
         "tasks": 160,
         "valid_calls": 148
+      },
+      "weekly_sharpe_reported_periods_per_year": {
+        "1": 39,
+        "8": 6
       }
     },
     "sft_tools": {
@@ -731,6 +738,10 @@
         "solved_given_all_steps_correct": 56,
         "tasks": 160,
         "valid_calls": 157
+      },
+      "weekly_sharpe_reported_periods_per_year": {
+        "1": 35,
+        "8": 8
       }
     },
     "sft_zero": {
@@ -798,7 +809,8 @@
         "parseable": 160,
         "solved": 10,
         "tasks": 160
-      }
+      },
+      "weekly_sharpe_reported_periods_per_year": {}
     }
   },
   "dataset_sha256": "c69b1a6c3003b259c3148bbc9739fe06b4effb7741515a356958bdb3260cccc0",

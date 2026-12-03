@@ -25,3 +25,23 @@ Include continued supervision from the same initialization. Expose learning rate
 ## Analysis and publication
 
 Resample paired tasks within family and distribution buckets for 95% intervals on accuracy differences. Report the denominator and all failed attempts. Use the same task panel for a comparison and report full-split and preselected-panel results separately. Archive traces, settings, data fingerprints, and released checkpoint weights. Independently regrade from raw turns and check that any grading mismatch is explained. Report discrepancies and negative experiments. Use local hardware and standard free public runners.
+
+## Checkpoint selection and compute limits
+
+The validation panel samples four training-workflow tasks per family using the fixed panel seed. Prompt baselines share seed 42 and a 640-token V2 limit. The SFT duration comparison trains the same 128-example pool from the V1 supervised checkpoint. It checks the 24-step version and one complete pass. The short fit uses seeds 42 and 77. Select the GRPO initializer from the two seed-42 runs by validation exact solutions, then correct fields, then fewer updates. Seed 77 estimates variability for the short fit.
+
+The first controlled V2 GRPO arms use the same eight training tasks, four samples per task, seed 42, and the same supervised initialization. Compare grade-only and semantic credit, then measure a KL term of 0.02 and an easy-to-hard schedule with semantic credit. The schedule sorts tasks by the number of steps in their checked procedure. It changes their presentation order while retaining the task set. A longer semantic arm repeats the task set and saves an intermediate checkpoint. The continued-SFT control uses the same training task IDs and update count as the eight-step GRPO arms. Each optimizer update receives four supervised examples. Count actual rollout and supervised tokens separately.
+
+The fixed-policy probes vary eight versus four samples and default versus wider sampling. Compare them on paired prompts with identical inputs and inspect whether score differences represent correct arguments. Run wider or eight-rollout optimization only if the pilot can fit it without sustained memory pressure. Train a replicate of the selected GRPO profile at another seed when its cost permits. Choose the GRPO checkpoint for test by validation exact solutions, correct fields and then shorter training.
+
+All primary test arms share the frozen 256-task panel, with 128 tasks from each regime. Lower-cost exploratory tests use prespecified nested or validation-only panels and report their exact denominator. Compare local model sizes at bfloat16 on the same Mac when they fit. The CPU dynamic INT8 experiment is a separate matched comparison with the same PyTorch checkpoint in float32.
+
+The V2 short-SFT validation showed successful feed retries followed by invalid nulls and
+misread final observations. A separate validation arm applies the public answer grammar
+once the third observation has exhausted the tool budget. Earlier turns keep the same
+tools and decoding. This condition tests final response formatting under the existing budget.
+
+The model-size comparison also has a nested 64-task panel, saved before held-out inference.
+The 1.7B pilot's latency motivated this compute limit. If 4B fits but would exceed the
+run budget on that panel, use its frozen 32-task subset and compare the same subset of
+the smaller models. Report which panel each paired interval uses.

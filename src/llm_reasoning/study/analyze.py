@@ -10,9 +10,11 @@ from pathlib import Path
 
 import numpy as np
 
+from ..agent import qwen_generation
 from ..dataset import Benchmark, write_json
 from ..schema import Split
 from .benchmark import StudyBenchmark
+from .models import answer_text
 from .trace import answer_from_trace, independently_grade
 
 
@@ -43,6 +45,15 @@ def regrade(settings: dict, trials: Sequence[dict]) -> int:
         if "infrastructure_error" in trial:
             continue
         task = tasks[trial["id"]]
+        raw_generations = trial["generations"]
+        turns = trial["attempt"]["turns"]
+        for raw, turn in zip(raw_generations, turns, strict=True):
+            content = answer_text(raw["text"], settings["condition"]["thinking"])
+            parsed = qwen_generation(content, turn["tokens"])
+            if parsed.content != turn["content"] or [
+                (call.name, call.arguments) for call in parsed.calls
+            ] != [(call["name"], call["arguments"]) for call in turn["calls"]]:
+                raise ValueError(f"Parsed turn disagrees with the raw generation for {task.id}.")
         answer = answer_from_trace(trial["attempt"])
         grade = independently_grade(task, references[task.id], answer)
         if grade != trial["grade"]:

@@ -133,6 +133,15 @@ def _evaluate(args: argparse.Namespace) -> dict:
     return {name: result["overall"] for name, result in summary["conditions"].items()}
 
 
+def _benchmark_at(path: Path):
+    manifest = json.loads((path / "manifest.json").read_text())
+    if manifest["version"] == 2:
+        from .study.benchmark import StudyBenchmark
+
+        return StudyBenchmark(path)
+    return Benchmark(path)
+
+
 def _run(args: argparse.Namespace):
     match args.command:
         case "generate":
@@ -140,7 +149,11 @@ def _run(args: argparse.Namespace):
 
             return generate_dataset(args.output, args.seed)
         case "verify":
-            benchmark = Benchmark(args.data)
+            from .study.benchmark import StudyBenchmark, verify
+
+            benchmark = _benchmark_at(args.data)
+            if isinstance(benchmark, StudyBenchmark):
+                return {"verified": True, **verify(benchmark)}
             for split in SPLITS:
                 tasks, references = benchmark.tasks(split), benchmark.references(split)
                 if {task.id for task in tasks} != references.keys():
@@ -182,13 +195,10 @@ def _run(args: argparse.Namespace):
 
             from .backends import VLLMBackend
             from .serving import create_app
-            from .study.benchmark import StudyBenchmark
 
             backend = VLLMBackend(args.vllm_url, args.model, api_key=os.environ.get("VLLM_API_KEY"))
-            manifest = json.loads((args.data / "manifest.json").read_text())
-            corpus = StudyBenchmark(args.data) if manifest["version"] == 2 else Benchmark(args.data)
             uvicorn.run(
-                create_app(corpus, backend, backend.close),
+                create_app(_benchmark_at(args.data), backend, backend.close),
                 host=args.host,
                 port=args.port,
             )

@@ -82,6 +82,7 @@ def audit(
     conditions = {}
     for name, condition in CONDITIONS.items():
         totals: Counter = Counter()
+        sharpe_periods: Counter = Counter()
         by_family: dict[str, Counter] = defaultdict(Counter)
         visited = set()
         for line in (study / name / "traces.jsonl").read_text().splitlines():
@@ -114,6 +115,11 @@ def audit(
                 )
             if condition.tools:
                 stats.update(call_metrics(plans[row.id], events))
+                if row.family == "sharpe":
+                    for event in events:
+                        if event.call.name == "calculate_sharpe" and event.observation.ok:
+                            args = json.loads(event.call.arguments)
+                            sharpe_periods[str(args["periods_per_year"])] += 1
                 if row.family == "revision":
                     stats["revision_argument_recovery"] = int(stats["correct_steps"] > 0)
                 if stats["expected_steps"] and stats["correct_steps"] == stats["expected_steps"]:
@@ -123,7 +129,11 @@ def audit(
             by_family[row.family].update(stats)
         if visited != rows.keys():
             raise ValueError(f"Incomplete results for {name}.")
-        conditions[name] = {"overall": dict(totals), "by_family": dict(by_family)}
+        conditions[name] = {
+            "overall": dict(totals),
+            "by_family": dict(by_family),
+            "weekly_sharpe_reported_periods_per_year": dict(sharpe_periods),
+        }
     return {
         "schema": 1,
         "dataset_sha256": benchmark.fingerprint,

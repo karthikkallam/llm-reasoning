@@ -20,7 +20,7 @@ from .evaluate import CONDITIONS, plan_from_events
 from .probe import SETTINGS
 from .rewards import invalid_calls, reward
 from .trace import call_metrics
-from .train import _load_policy, _run_settings, _save_result, training_rows
+from .train import _load_policy, _run_settings, _save_result, training_by_id, training_rows
 
 
 @dataclass(frozen=True)
@@ -50,7 +50,12 @@ def ordered_tasks(benchmark: StudyBenchmark, procedures: dict, settings: GRPOSet
 
 
 def train(
-    benchmark: StudyBenchmark, run: TrainingRun, settings: GRPOSettings, initializer: Path
+    benchmark: StudyBenchmark,
+    run: TrainingRun,
+    settings: GRPOSettings,
+    initializer: Path,
+    *,
+    task_ids: list[str] | None = None,
 ) -> dict:
     import torch
     from datasets import Dataset
@@ -59,7 +64,12 @@ def train(
 
     device = _setup(run)
     procedures = benchmark.procedures("train")
-    rows = ordered_tasks(benchmark, procedures, settings)
+    if task_ids is None:
+        rows = ordered_tasks(benchmark, procedures, settings)
+    else:
+        rows = training_by_id(benchmark, task_ids)
+        if settings.curriculum:
+            rows.sort(key=lambda row: len(procedures[row.id].events))
     task_ids = [row.id for row in rows]
     sampling = SETTINGS[settings.sampling]
     metadata = _run_settings(
@@ -206,6 +216,9 @@ def main() -> None:
     parser.add_argument("--model-path", type=Path)
     parser.add_argument("--initializer", type=Path, required=True)
     parser.add_argument("--resume", type=Path)
+    parser.add_argument(
+        "--task-list", type=Path, help="Reuse the train IDs from another run configuration"
+    )
     parser.add_argument("--device", default="auto")
     parser.add_argument("--steps", type=int, default=16)
     parser.add_argument("--rollouts", type=int, choices=(4, 8), default=4)
@@ -237,7 +250,13 @@ def main() -> None:
         curriculum=args.curriculum,
         semantic=args.semantic,
     )
-    result = train(StudyBenchmark(args.benchmark), run, settings, args.initializer)
+    result = train(
+        StudyBenchmark(args.benchmark),
+        run,
+        settings,
+        args.initializer,
+        task_ids=json.loads(args.task_list.read_text())["task_ids"] if args.task_list else None,
+    )
     print(f"{result['optimizer_steps']} steps, adapter SHA-256 {result['adapter_sha256']}")
 
 

@@ -51,6 +51,17 @@ def training_rows(benchmark: StudyBenchmark, per_family: int) -> list[StudyRow]:
     return selected
 
 
+def training_by_id(benchmark: StudyBenchmark, task_ids: list[str]) -> list[StudyRow]:
+    by_id = {row.id: row for row in benchmark.tasks("train")}
+    if (
+        not task_ids
+        or len(set(task_ids)) != len(task_ids)
+        or any(key not in by_id for key in task_ids)
+    ):
+        raise ValueError("The task list must contain distinct training IDs from the frozen corpus.")
+    return [by_id[key] for key in task_ids]
+
+
 def supervised_records(
     benchmark: StudyBenchmark, rows: list[StudyRow], trajectory: str
 ) -> list[dict]:
@@ -174,19 +185,11 @@ def train_sft(
     from trl import SFTConfig, SFTTrainer
 
     device = _setup(run)
-    if task_ids is None:
-        rows = training_rows(benchmark, settings.examples_per_family)
-    else:
-        by_id = {row.id: row for row in benchmark.tasks("train")}
-        if (
-            not task_ids
-            or len(set(task_ids)) != len(task_ids)
-            or any(key not in by_id for key in task_ids)
-        ):
-            raise ValueError(
-                "The task list must contain distinct training IDs from the frozen corpus."
-            )
-        rows = [by_id[key] for key in task_ids]
+    rows = (
+        training_rows(benchmark, settings.examples_per_family)
+        if task_ids is None
+        else training_by_id(benchmark, task_ids)
+    )
     metadata = _run_settings(
         run,
         "sft",
