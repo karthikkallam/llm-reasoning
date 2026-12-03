@@ -1,0 +1,4 @@
+services:
+  model:
+    image: vllm/vllm-openai:v0.33.0
+    gpus: all
