@@ -47,4 +47,5 @@ services:
         - from urllib.request import urlopen; urlopen("http://127.0.0.1:8000/health", timeout=3)
       interval: 5s
       timeout: 5s
-      retries: 60
+      start_period: 45s
+      retries: 90

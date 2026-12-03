@@ -1,8 +1,9 @@
 # Serving and measuring a checkpoint
 
-Set up the [training environment](../README.md#reproduce-the-study), then export either trained adapter. The export stores a merged bfloat16 checkpoint and the tokenizer on disk. Compose uses the directory as a read-only mount.
+Install the training extra and export a trained adapter. The export stores a merged bfloat16 checkpoint and its tokenizer. Compose mounts the export directory read-only.
 
 ```sh
+uv sync --locked --extra training
 uv run --no-sync llm-reasoning --version
 uv run --no-sync llm-reasoning export-model \
   --adapter adapters/grpo --output models/llm-reasoning
