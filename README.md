@@ -10,11 +10,24 @@ uv run --no-sync quantlab verify
 uv run --no-sync quantlab smoke
 ```
 
-The smoke test replays a hand-worked backtest. Starting flat and lagging the signals gives period returns of 0%, 4%, and 3%. Compounding them gives `0.0712`. The command prints the tool response and the grader verdict.
+The smoke test replays a hand-worked backtest. Starting flat and lagging the signals gives period returns of 0%, 4%, and 3%. Compounding them gives `0.0712`. The command prints the tool name, the computed answer, and the grader verdict.
 
 ## Study
 
-The experiment holds the Qwen3-0.6B checkpoint, prompt protocol, token budget, and 160 test tasks fixed. The six runs vary access to examples, access to tools, or post-training. The [results](results) include per-task transcripts and paired accuracy differences.
+All six conditions answered the same 160 held-out tasks on an Apple M2 Pro. SFT with tools solved 66 tasks, compared with 10 for the base model with tools available. The base model made zero tool calls. GRPO solved 64 tasks, a paired change of −1.25 percentage points with a 95% interval of −5.0 to +1.9.
+
+| Condition | Tasks solved | Accuracy | Valid tool calls | Median latency |
+| --- | ---: | ---: | ---: | ---: |
+| Base zero-shot | 10/160 | 6.25% | — | 0.61 s |
+| Base few-shot | 8/160 | 5.00% | — | 0.71 s |
+| Base with tools | 10/160 | 6.25% | — | 1.11 s |
+| SFT zero-shot | 10/160 | 6.25% | — | 0.48 s |
+| SFT with tools | 66/160 | 41.25% | 311/318 | 4.44 s |
+| GRPO with tools | 64/160 | 40.00% | 301/307 | 4.26 s |
+
+The largest gains came from volatility and Welch-test tasks. The trained models made 88 calls to the Sharpe calculator with the wrong annualization period. No configuration solved a weekly Sharpe task. [Results and traces](results), [Analysis notebook](notebooks/analysis.ipynb)
+
+The generator writes questions, references, and demonstrations to separate files. The agent receives questions and tool observations. Evaluation, reinforcement learning, and the FastAPI scoring endpoint share the same grader.
 
 ## Benchmark design
 
@@ -50,12 +63,14 @@ For an existing local copy of the pinned model, add `--model-path /path/to/Qwen3
 
 Each evaluation condition can resume from its completed tasks. Use `--split validation --cases-per-family 2` and a fresh output directory to check changes before touching the held-out study. The [methods notes](docs/methods.md) cover scoring, the training settings, and what can be inferred from the comparison.
 
+The published LoRA and GRPO weights are available in `adapters/sft` and `adapters/grpo`. The GitHub release includes archives for the adapters and the three public task splits. [Release assets](https://github.com/karthikkallam/quantlab/releases/tag/v0.1.0)
+
 ## Serve a trained adapter
 
 Export a merged model, then bring up vLLM and FastAPI on a Linux Docker host. The [serving guide](docs/serving.md) includes CPU and NVIDIA profiles, HTTP and MCP examples, and the latency workload.
 
 ```sh
-uv run --no-sync quantlab export-model --adapter runs/grpo/adapter --output models/quantlab
+uv run --no-sync quantlab export-model --adapter adapters/grpo --output models/quantlab
 docker compose up --build --wait
 curl --fail --silent http://127.0.0.1:8000/v1/tasks/test-lookahead-000
 ```

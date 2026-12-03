@@ -4,7 +4,7 @@ Set up the [training environment](../README.md#reproduce-the-study), then export
 
 ```sh
 uv run --no-sync quantlab export-model \
-  --adapter runs/grpo/adapter --output models/quantlab
+  --adapter adapters/grpo --output models/quantlab
 docker compose up --build --wait
 ```
 
