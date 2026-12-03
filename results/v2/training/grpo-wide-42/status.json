@@ -1,0 +1,10 @@
+{
+  "elapsed_seconds_at_check": 441,
+  "host_swap_mib_at_check": 16682.56,
+  "optimizer_steps_completed": 1,
+  "pilot": "../grpo-wide-pilot/training.json",
+  "planned_steps": 8,
+  "recorded_rollout_groups": 1,
+  "saved_checkpoints": 0,
+  "status": "stopped_under_memory_pressure"
+}

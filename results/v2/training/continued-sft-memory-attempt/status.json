@@ -1,0 +1,18 @@
+{
+  "elapsed_seconds_at_check": 430,
+  "host_swap_mib_at_check": 16340.94,
+  "logged_updates": [
+    {
+      "entropy": "0.1675",
+      "epoch": "0.5",
+      "grad_norm": "0.6435",
+      "learning_rate": "2e-05",
+      "loss": "0.166",
+      "mean_token_accuracy": "0.9462",
+      "num_tokens": "8957"
+    }
+  ],
+  "next_attempt": "Reduced Metal watermarks with per-step saves.",
+  "saved_checkpoints": 0,
+  "status": "stalled_under_memory_pressure"
+}
