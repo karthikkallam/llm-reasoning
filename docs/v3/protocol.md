@@ -29,4 +29,6 @@ The native policy reward charges calls refused after the three-call budget. TRL 
 
 For the first policy fit, choose the sampling profile and group size with the most reward spans of at least 0.05. Break ties by the number of groups with an exact solve and then the smaller rollout budget. Use the same 16 training tasks for policy and supervised continuation. Compare 16 optimizer updates at learning rate 0.00002, with a 0.01 KL coefficient on the policy arm. Interpret the comparison as matched by task and update count. Generated token counts and elapsed training time describe the compute difference.
 
+Among completed, verified runs, the held-out comparison includes the selected SFT checkpoint, both upstream checkpoints, and the seed-42 policy and continuation arms when their gates pass. Seed 77 provides a development-panel repeat. Lock the adapter hashes, common decoding and model list before the first held-out generation. Preserve any policy runs that fail training, validation or replay checks for diagnosis on development data.
+
 Publish a verified release with the old study referenced by tag, new adapters and holdout, raw experiment records, an executed notebook, and the research report. Check Hugging Face credentials before an upload. Measure on local hardware and use free public CI. Any paid compute requires an estimate and approval before a job starts.
