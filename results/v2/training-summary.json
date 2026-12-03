@@ -1,4 +1,16 @@
 {
+  "continued-sft-42": {
+    "adapter_sha256": "a7a6d39f56bfe87e96ad95b63a4f7487753562db59ea808fb615a3db20433c37",
+    "device": "mps",
+    "initial_adapter_sha256": "90eb10dd6755d7f2d077ff72cfb5d6a6f2b903a37e40a6eb093bfe8ff8f37b7b",
+    "logged_input_and_completion_tokens": 74256,
+    "seed": 42,
+    "stage": "sft",
+    "supervised_example_draws": 32,
+    "updates": 8,
+    "wall_seconds": 247.88480579199995,
+    "zero_gradient_steps": 0
+  },
   "grpo-curriculum-42": {
     "adapter_sha256": "cf593d295c185f4f4e15bf7588798ffe59430442969b0ef0e94635cedd766f70",
     "device": "mps",

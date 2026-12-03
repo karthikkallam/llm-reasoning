@@ -1,0 +1,31 @@
+{
+  "device": "mps",
+  "machine": "Apple M2 Pro, 16 GiB unified memory",
+  "attempts": [
+    {
+      "batch": 2,
+      "activation_checkpointing": false,
+      "status": "mps_out_of_memory",
+      "last_failed_allocation_mib": 576,
+      "allocator_max_gib": 20.13,
+      "adapter_saved": false
+    },
+    {
+      "batch": 1,
+      "activation_checkpointing": true,
+      "status": "allocator_rejected_mismatched_watermarks",
+      "reported_invalid_low_watermark": 1.4,
+      "adapter_saved": false
+    },
+    {
+      "batch": 1,
+      "accumulation": 4,
+      "activation_checkpointing": true,
+      "training_candidates": 320,
+      "status": "stopped_under_sustained_swap",
+      "logged_updates": 0,
+      "adapter_saved": false,
+      "next_profile": "sft-bounded-42"
+    }
+  ]
+}

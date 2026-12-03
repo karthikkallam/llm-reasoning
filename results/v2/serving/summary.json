@@ -1,0 +1,35 @@
+{
+  "adapter_sha256": "90eb10dd6755d7f2d077ff72cfb5d6a6f2b903a37e40a6eb093bfe8ff8f37b7b",
+  "cpu": "Intel(R) Xeon(R) 6975P-C",
+  "run": "https://github.com/karthikkallam/llm-reasoning/actions/runs/47094402106",
+  "runs": [
+    {
+      "completed": 32,
+      "duration": 312.589261985,
+      "failed": 0,
+      "max_concurrency": 1,
+      "median_e2el_ms": 9773.632647499995,
+      "median_ttft_ms": 343.81921450003006,
+      "output_throughput": 9.827592862570608,
+      "p95_e2el_ms": 9913.885696749992,
+      "p95_ttft_ms": 425.07272785002215,
+      "request_throughput": 0.1023707589851105,
+      "total_output_tokens": 3072
+    },
+    {
+      "completed": 32,
+      "duration": 94.31158915200001,
+      "failed": 0,
+      "max_concurrency": 4,
+      "median_e2el_ms": 11785.693993999985,
+      "median_ttft_ms": 1187.7074540000194,
+      "output_throughput": 32.57287919355194,
+      "p95_e2el_ms": 11907.392719250078,
+      "p95_ttft_ms": 1338.197797599969,
+      "request_throughput": 0.3393008249328327,
+      "total_output_tokens": 3072
+    }
+  ],
+  "runtime": "vLLM 0.33.0 CPU bfloat16 eager",
+  "workload": "V1 prompts, 96 generated tokens per request, 4 warmups, prefix caching disabled"
+}

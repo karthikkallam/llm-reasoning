@@ -1,0 +1,42 @@
+{
+  "checkpoints": {
+    "grpo-curriculum-42": {
+      "planned": 32,
+      "regraded": 20,
+      "status": "reached_job_time_limit"
+    },
+    "grpo-grade-42": {
+      "planned": 32,
+      "regraded": 22,
+      "status": "reached_job_time_limit"
+    },
+    "grpo-kl-42": {
+      "planned": 32,
+      "regraded": 30,
+      "status": "reached_job_time_limit"
+    },
+    "grpo-long-42": {
+      "planned": 32,
+      "regraded": 20,
+      "status": "reached_job_time_limit"
+    },
+    "grpo-long-midpoint": {
+      "planned": 32,
+      "regraded": 32,
+      "status": "complete"
+    },
+    "grpo-semantic-42": {
+      "planned": 32,
+      "regraded": 22,
+      "status": "reached_job_time_limit"
+    },
+    "sft-main-42": {
+      "planned": 32,
+      "regraded": 32,
+      "status": "complete"
+    }
+  },
+  "job_limit_minutes": 35,
+  "precision": "torch.float32",
+  "run": "https://github.com/karthikkallam/llm-reasoning/actions/runs/47091433666"
+}

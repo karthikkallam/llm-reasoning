@@ -1,0 +1,118 @@
+{
+  "dataset_sha256": "ab25281b6e468612ee73ef6e6fd218d910d745740fc28b791e8c3a83a743da9a",
+  "models": {
+    "policy": "grpo-kl-42",
+    "supervised": "sft-main-42"
+  },
+  "panels": {
+    "scale-panel.json": "0681fa3178ae532f8894cf51f23a1252770343e2d92ed0d214bc9c029d893989",
+    "scale-pilot-panel.json": "ebf24a6ff03805bc3e09c0b651050c7f52d952d364f28e105bb35de579ad7b46",
+    "test-panel.json": "762979c94c003601ec68241e9a82a8c4669dd67f45cff6e1228c9f86f7f2d900"
+  },
+  "policy_validation_device": "mps",
+  "policy_validation_ranking": [
+    {
+      "correct_fields": 24,
+      "run": "grpo-kl-42",
+      "solved": 2,
+      "updates": 8
+    },
+    {
+      "correct_fields": 22,
+      "run": "grpo-semantic-42",
+      "solved": 2,
+      "updates": 8
+    },
+    {
+      "correct_fields": 22,
+      "run": "grpo-curriculum-42",
+      "solved": 2,
+      "updates": 8
+    },
+    {
+      "correct_fields": 22,
+      "run": "grpo-long-42",
+      "solved": 2,
+      "updates": 16
+    },
+    {
+      "correct_fields": 17,
+      "run": "grpo-grade-42",
+      "solved": 1,
+      "updates": 8
+    }
+  ],
+  "primary": [
+    {
+      "condition": "tools",
+      "label": "Upstream 0.6B with tools",
+      "model": "0.6b",
+      "slug": "qwen06b"
+    },
+    {
+      "condition": "tool_shot",
+      "label": "Upstream 0.6B with a demonstration",
+      "model": "0.6b",
+      "slug": "qwen06b-shot"
+    },
+    {
+      "adapter": "sft-main-42",
+      "adapter_sha256": "90eb10dd6755d7f2d077ff72cfb5d6a6f2b903a37e40a6eb093bfe8ff8f37b7b",
+      "condition": "tools",
+      "label": "V2 SFT",
+      "model": "0.6b",
+      "slug": "v2-sft"
+    },
+    {
+      "adapter": "continued-sft-42",
+      "adapter_sha256": "a7a6d39f56bfe87e96ad95b63a4f7487753562db59ea808fb615a3db20433c37",
+      "condition": "tools",
+      "label": "Continued SFT",
+      "model": "0.6b",
+      "slug": "continued-sft"
+    },
+    {
+      "adapter": "grpo-kl-42",
+      "adapter_sha256": "8a514a914c22af3ea1ae18636836ca45064e65d7a084bb9a9aedbf122e0a323d",
+      "condition": "tools",
+      "label": "V2 GRPO",
+      "model": "0.6b",
+      "slug": "v2-grpo"
+    }
+  ],
+  "primary_device": "mps",
+  "scale": [
+    {
+      "condition": "tool_shot",
+      "label": "Upstream 0.6B",
+      "model": "0.6b",
+      "parent": "qwen06b-shot",
+      "slug": "qwen06b"
+    },
+    {
+      "adapter": "sft-main-42",
+      "adapter_sha256": "90eb10dd6755d7f2d077ff72cfb5d6a6f2b903a37e40a6eb093bfe8ff8f37b7b",
+      "condition": "tool_shot",
+      "label": "V2 SFT 0.6B",
+      "model": "0.6b",
+      "slug": "v2-sft"
+    },
+    {
+      "condition": "tool_shot",
+      "label": "Upstream 1.7B",
+      "model": "1.7b",
+      "slug": "qwen17b"
+    },
+    {
+      "condition": "tool_shot",
+      "label": "Upstream 4B",
+      "model": "4b",
+      "panel": "scale-pilot-panel.json",
+      "slug": "qwen4b"
+    }
+  ],
+  "scale_device": "mps",
+  "seed": 42,
+  "tokens": 640,
+  "unique_primary_tasks": 256
+}
