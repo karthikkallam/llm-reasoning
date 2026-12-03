@@ -18,7 +18,6 @@ jobs:
     timeout-minutes: 45
     env:
       UV_NO_CACHE: "1"
-      HF_HOME: ${{ runner.temp }}/quantlab-model-cache
       HF_HUB_DISABLE_IMPLICIT_TOKEN: "1"
       HF_HUB_DISABLE_XET: "1"
       QUANTLAB_ADAPTER: ${{ inputs.adapter }}
@@ -37,6 +36,8 @@ jobs:
             --output-file "$RUNNER_TEMP/quantlab-constraints.txt"
           uv pip install --torch-backend cpu --constraint "$RUNNER_TEMP/quantlab-constraints.txt" '.[training]'
       - name: Merge the trained adapter
+        env:
+          HF_HOME: ${{ runner.temp }}/quantlab-model-cache
         run: uv run --no-sync quantlab export-model --adapter "adapters/$QUANTLAB_ADAPTER" --output models/quantlab
       - name: Start the model and API
         run: docker compose up --build --wait --wait-timeout 360

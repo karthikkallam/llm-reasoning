@@ -44,7 +44,7 @@ nvidia-smi --query-gpu=timestamp,index,name,memory.used --format=csv \
   --loop-ms=250 > runs/serving/gpu-memory.csv
 ```
 
-The [vLLM CPU benchmark workflow](../../actions/workflows/serving.yaml) builds the same service, exercises solve and score over HTTP, and saves raw results with runner and adapter provenance. [vLLM benchmark CLI](https://docs.vllm.ai/en/v0.33.0/benchmarking/cli/)
+The vLLM CPU benchmark workflow builds the same service, exercises solve and score over HTTP, and saves raw results with runner and adapter provenance. [Benchmark workflow](https://github.com/karthikkallam/quantlab/actions/workflows/serving.yaml), [vLLM benchmark CLI](https://docs.vllm.ai/en/v0.33.0/benchmarking/cli/)
 
 ## MCP
 
