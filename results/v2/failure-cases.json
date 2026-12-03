@@ -1,0 +1,20 @@
+[
+  {
+    "directory": "heldout/v2-sft/tools",
+    "task_id": "test-sharpe-074",
+    "title": "A schema-valid call lost the return series",
+    "analysis": "The replay replaced all six decimal returns with 0.000001 and used a turnover fee of 0.008 bps. The required one-way fee was 4 bps. The Sharpe call used the correct annualization frequency of 52 but passed 220 as the decimal per-period cash rate. The calculator rejected it. The model reached the tool limit without an answer."
+  },
+  {
+    "directory": "heldout/v2-sft/tools",
+    "task_id": "test-lookahead-054",
+    "title": "The verdict identified leakage and the replay kept it",
+    "analysis": "The model marked the code as look-ahead and called the replay twice with a one-period lag. The release schedule required two periods for the causal replay. The answer copied the second replay's decimal return into both numeric fields. The causal return was −2.286% and the optimism gap was 489.687 bps."
+  },
+  {
+    "directory": "heldout/v2-sft/tools",
+    "task_id": "test-revision-065",
+    "title": "Correct recovery left two wrong answer fields",
+    "analysis": "The feed returned unit_required. The model retried in cents and correctly computed 12.175% annualized volatility. It submitted series_moved and copied the first raw close, 10300, into the USD field. The final close was 9461 cents, or $94.61. Both expected calculator steps were correct."
+  }
+]

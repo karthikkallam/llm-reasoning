@@ -1,0 +1,38 @@
+{
+  "adapter_sha256": "90eb10dd6755d7f2d077ff72cfb5d6a6f2b903a37e40a6eb093bfe8ff8f37b7b",
+  "api_grade_reproduced": true,
+  "api_solved": true,
+  "api_task": "validation-revision-000",
+  "api_tokens": 180,
+  "cpu": "Intel(R) Xeon(R) 6975P-C",
+  "run": "https://github.com/karthikkallam/llm-reasoning/actions/runs/47101821716",
+  "runs": [
+    {
+      "completed": 32,
+      "duration": 310.77796924399996,
+      "failed": 0,
+      "max_concurrency": 1,
+      "median_e2el_ms": 9690.669511500004,
+      "median_ttft_ms": 334.7487949999959,
+      "output_throughput": 9.884870563614797,
+      "p95_e2el_ms": 9848.33314929995,
+      "p95_ttft_ms": 427.1300315000275,
+      "request_throughput": 0.10296740170432081,
+      "total_output_tokens": 3072
+    },
+    {
+      "completed": 32,
+      "duration": 94.82043894999993,
+      "failed": 0,
+      "max_concurrency": 4,
+      "median_e2el_ms": 11849.517537499993,
+      "median_ttft_ms": 999.4696175000399,
+      "output_throughput": 32.39807824154776,
+      "p95_e2el_ms": 12058.761845399953,
+      "p95_ttft_ms": 1343.4360718499418,
+      "request_throughput": 0.33747998168278914,
+      "total_output_tokens": 3072
+    }
+  ],
+  "runtime": "vLLM 0.33.0 CPU bfloat16 eager"
+}

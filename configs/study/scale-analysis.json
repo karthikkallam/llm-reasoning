@@ -1,0 +1,34 @@
+{
+  "comparisons": [
+    {
+      "after": "V2 SFT 0.6B",
+      "before": "Upstream 0.6B"
+    },
+    {
+      "after": "Upstream 1.7B",
+      "before": "V2 SFT 0.6B"
+    },
+    {
+      "after": "Upstream 1.7B",
+      "before": "Upstream 0.6B"
+    },
+    {
+      "after": "Upstream 4B",
+      "before": "Upstream 1.7B",
+      "label": "4B vs 1.7B on 32 tasks",
+      "panel": "configs/study/scale-pilot-panel.json"
+    },
+    {
+      "after": "Upstream 4B",
+      "before": "V2 SFT 0.6B",
+      "label": "4B vs V2 SFT on 32 tasks",
+      "panel": "configs/study/scale-pilot-panel.json"
+    }
+  ],
+  "runs": {
+    "Upstream 0.6B": "results/v2/scale/qwen06b/tool_shot",
+    "Upstream 1.7B": "results/v2/scale/qwen17b/tool_shot",
+    "Upstream 4B": "results/v2/scale/qwen4b/tool_shot",
+    "V2 SFT 0.6B": "results/v2/scale/v2-sft/tool_shot"
+  }
+}

@@ -7,6 +7,7 @@
         9.375
       ],
       "difference_pp": 3.125,
+      "exact_p_value": 1.0,
       "gained": 1,
       "lost": 0,
       "tasks": 32
@@ -18,6 +19,7 @@
         0.0
       ],
       "difference_pp": 0.0,
+      "exact_p_value": 1.0,
       "gained": 0,
       "lost": 0,
       "tasks": 32
@@ -29,6 +31,7 @@
         25.0
       ],
       "difference_pp": 18.75,
+      "exact_p_value": 0.03125,
       "gained": 6,
       "lost": 0,
       "tasks": 32

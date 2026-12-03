@@ -1,0 +1,35 @@
+{
+  "comparisons": [
+    {
+      "after": "Upstream 0.6B with a demonstration",
+      "before": "Upstream 0.6B with tools"
+    },
+    {
+      "after": "V2 SFT",
+      "before": "Upstream 0.6B with tools"
+    },
+    {
+      "after": "V2 SFT",
+      "before": "Upstream 0.6B with a demonstration"
+    },
+    {
+      "after": "Continued SFT",
+      "before": "V2 SFT"
+    },
+    {
+      "after": "V2 GRPO",
+      "before": "V2 SFT"
+    },
+    {
+      "after": "V2 GRPO",
+      "before": "Continued SFT"
+    }
+  ],
+  "runs": {
+    "Continued SFT": "results/v2/heldout/continued-sft/tools",
+    "Upstream 0.6B with a demonstration": "results/v2/heldout/qwen06b-shot/tool_shot",
+    "Upstream 0.6B with tools": "results/v2/heldout/qwen06b/tools",
+    "V2 GRPO": "results/v2/heldout/v2-grpo/tools",
+    "V2 SFT": "results/v2/heldout/v2-sft/tools"
+  }
+}

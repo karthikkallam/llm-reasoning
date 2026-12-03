@@ -1,0 +1,14 @@
+{
+  "qwen17b": {
+    "matching_grades": 8,
+    "matching_raw_generations": 8,
+    "matching_submissions": 8,
+    "tasks": 8
+  },
+  "v2-sft": {
+    "matching_grades": 8,
+    "matching_raw_generations": 8,
+    "matching_submissions": 8,
+    "tasks": 8
+  }
+}

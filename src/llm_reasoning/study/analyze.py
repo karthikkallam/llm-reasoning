@@ -9,14 +9,18 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
+from scipy.stats import binomtest
 
 from ..agent import qwen_generation
 from ..dataset import Benchmark, write_json
+from ..grading import submission_matches_task
 from ..schema import Split
-from ..tools import SUBMIT
+from ..tools import SUBMIT, Invocation
+from .audit_v1 import v1_plans
 from .benchmark import StudyBenchmark
+from .evaluate import feed_recovery, plan_from_events
 from .models import answer_text
-from .trace import answer_from_trace, independently_grade
+from .trace import answer_from_trace, call_metrics, independently_grade
 
 
 def load_run(path: Path) -> tuple[dict, list[dict]]:
@@ -41,6 +45,9 @@ def regrade(settings: dict, trials: Sequence[dict]) -> int:
     split: Split = settings["split"]
     tasks = {row.id: row for row in benchmark.tasks(split)}
     references = benchmark.references(split)
+    procedures = benchmark.procedures(split) if isinstance(benchmark, StudyBenchmark) else {}
+    tools = settings["condition"]["tools"]
+    legacy_plans = v1_plans(benchmark, split) if tools and isinstance(benchmark, Benchmark) else {}
     count = 0
     for trial in trials:
         if "infrastructure_error" in trial:
@@ -61,6 +68,19 @@ def regrade(settings: dict, trials: Sequence[dict]) -> int:
             raise ValueError(f"Saved grade disagrees with trace for {task.id}.")
         if (answer.model_dump() if answer else None) != trial["attempt"]["answer"]:
             raise ValueError(f"Saved answer disagrees with trace for {task.id}.")
+        if (answer is not None and submission_matches_task(task, answer)) != trial["strict_format"]:
+            raise ValueError(f"Saved format verdict disagrees with trace for {task.id}.")
+        events = [Invocation.model_validate(item) for item in trial["attempt"]["invocations"]]
+        procedure = procedures.get(task.id)
+        semantic = None
+        if tools:
+            expected = plan_from_events(procedure.events) if procedure else legacy_plans[task.id]
+            semantic = call_metrics(expected, events)
+        if semantic != trial["semantic"]:
+            raise ValueError(f"Saved tool metrics disagree with trace for {task.id}.")
+        recovery = feed_recovery(events) if procedure and procedure.feed is not None else None
+        if recovery != trial.get("feed_recovery"):
+            raise ValueError(f"Saved feed recovery disagrees with trace for {task.id}.")
         count += 1
     return count
 
@@ -156,6 +176,7 @@ def paired_delta(after: Sequence[dict], before: Sequence[dict], draws: int = 100
     n = len(after)
     lower, upper = np.percentile(differences / n * 100, [2.5, 97.5])
     counts = Counter(value for values in strata.values() for value in values)
+    discordant = counts[1] + counts[-1]
     return {
         "tasks": n,
         "gained": counts[1],
@@ -163,6 +184,7 @@ def paired_delta(after: Sequence[dict], before: Sequence[dict], draws: int = 100
         "difference_pp": 100 * (counts[1] - counts[-1]) / n,
         "ci95_pp": [float(lower), float(upper)],
         "bootstrap_draws": draws,
+        "exact_p_value": binomtest(counts[1], discordant).pvalue if discordant else 1.0,
     }
 
 

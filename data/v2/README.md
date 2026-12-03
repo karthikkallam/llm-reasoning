@@ -33,6 +33,19 @@ The held-out changes include monthly risk budgets on weekly prices, two-sided di
 
 The public files contain task IDs, prompts, answer field types and tolerances, family and workflow labels, layout, and a hash of the numerical inputs. Filter the test split on `distribution` to separate ID and OOD. Synthetic workflow labels describe the evaluation groups. The model receives the task text and the same calculator inventory for every tool-enabled question. Prompts can include code snippets for review. They are strings.
 
+```python
+from pathlib import Path
+
+from datasets import load_dataset
+
+root = Path("data/v2")
+if not root.is_dir():
+    root = Path(".")
+files = {split: str(root / f"{split}.jsonl") for split in ("train", "validation", "test")}
+benchmark = load_dataset("json", data_files=files)
+ood = benchmark["test"].filter(lambda row: row["distribution"] == "ood")
+```
+
 Reference answers and replayable call procedures are stored under `references/` and `procedures/`. A correction task's task-local feed is part of its procedure and is only accessible through the tool interface during inference. The references use separate calculations. The calculator-based solver uses structured input and workflow routing to validate the benchmark.
 
 Run `uv run --no-sync python -m llm_reasoning.study.benchmark verify` from the repository root. To regenerate, pass `generate --root <new-directory>`. The manifest has the generation seed and SHA-256 of every split file. The repository contains the original V1 benchmark at `data/benchmark`.

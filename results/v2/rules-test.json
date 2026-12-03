@@ -1,0 +1,17 @@
+{
+  "benchmark_sha256": "ab25281b6e468612ee73ef6e6fd218d910d745740fc28b791e8c3a83a743da9a",
+  "by_distribution": {
+    "id": {
+      "covered": 100,
+      "solved": 100,
+      "tasks": 400
+    },
+    "ood": {
+      "covered": 100,
+      "solved": 100,
+      "tasks": 400
+    }
+  },
+  "median_calculation_ms": 0.03885399996761407,
+  "split": "test"
+}

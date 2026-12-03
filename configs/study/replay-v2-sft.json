@@ -1,0 +1,14 @@
+{
+  "dataset_sha256": "ab25281b6e468612ee73ef6e6fd218d910d745740fc28b791e8c3a83a743da9a",
+  "parent_panel": "test-panel.json",
+  "task_ids": [
+    "test-audit-007",
+    "test-exposure-050",
+    "test-hypothesis-000",
+    "test-lookahead-054",
+    "test-options-001",
+    "test-revision-055",
+    "test-sharpe-005",
+    "test-volatility-051"
+  ]
+}

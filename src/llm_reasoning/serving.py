@@ -14,7 +14,7 @@ from .evaluation import few_shot_examples, shots_for
 from .grading import Grade, grade_answer
 from .schema import Answer, Contract, Task, TaskId
 from .study.benchmark import StudyBenchmark
-from .study.calculators import STUDY_SCHEMAS
+from .study.calculators import STUDY_SCHEMAS, StudyEpisode
 from .study.evaluate import CONDITIONS, answer_for_training
 
 
@@ -54,15 +54,15 @@ def create_app(
             for row in benchmark.tasks("train")
             if row.id.endswith("-012") and row.family != "revision"
         }
-        procedures = {
-            task_id: procedure
+        feeds = {
+            task_id: procedure.feed
             for split in SPLITS
             for task_id, procedure in benchmark.procedures(split).items()
             if procedure.feed is not None
         }
     else:
         examples = few_shot_examples(benchmark)
-        procedures = {}
+        feeds = {}
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -88,10 +88,9 @@ def create_app(
         tools = request.mode == "tools"
         settings = {}
         if study:
-            procedure = procedures.get(task.id)
             settings = {
                 "system": CONDITIONS["tools" if tools else "strong"].system,
-                "episode": procedure.episode(task) if procedure else None,
+                "episode": StudyEpisode(task, feeds.get(task.id)),
                 "schemas": STUDY_SCHEMAS,
                 "token_budget": 640,
             }
