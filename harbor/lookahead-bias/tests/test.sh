@@ -6,8 +6,8 @@ import math
 import os
 from pathlib import Path
 
-answer = Path(os.environ.get("QUANTLAB_ANSWER_PATH", "/app/answer.json"))
-reward = Path(os.environ.get("QUANTLAB_REWARD_PATH", "/logs/verifier/reward.txt"))
+answer = Path(os.environ.get("LLM_REASONING_ANSWER_PATH", "/app/answer.json"))
+reward = Path(os.environ.get("LLM_REASONING_REWARD_PATH", "/logs/verifier/reward.txt"))
 ok = False
 try:
     with answer.open("rb") as handle:

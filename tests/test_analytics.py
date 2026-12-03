@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from quantlab.tools import calculate
+from llm_reasoning.tools import calculate
 
 
 def result(name, **inputs):

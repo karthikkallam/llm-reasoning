@@ -30,7 +30,7 @@ def _training(parser: argparse.ArgumentParser, stage: str) -> None:
 def build_parser() -> argparse.ArgumentParser:
     from .evaluation import CONDITIONS
 
-    parser = argparse.ArgumentParser(prog="quantlab", description=__doc__)
+    parser = argparse.ArgumentParser(prog="llm-reasoning", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     generate = commands.add_parser("generate", help="Regenerate benchmark JSONL and checksums")
     generate.add_argument("--output", type=Path, default=DEFAULT_DATA)
@@ -64,7 +64,7 @@ def build_parser() -> argparse.ArgumentParser:
     api = commands.add_parser("serve", help="Run the FastAPI gateway for a vLLM model")
     _data(api)
     api.add_argument("--vllm-url", default="http://127.0.0.1:8001/v1")
-    api.add_argument("--model", default="quantlab-model")
+    api.add_argument("--model", default="llm-reasoning-model")
     api.add_argument("--host", default="127.0.0.1")
     api.add_argument("--port", type=int, default=8000)
     commands.add_parser("mcp", help="Serve the analytical tools over MCP stdio")
@@ -199,7 +199,7 @@ def main() -> int:
     try:
         result = _run(args)
     except (ImportError, OSError, ValueError) as error:
-        parser.exit(1, f"quantlab: {error}\n")
+        parser.exit(1, f"llm-reasoning: {error}\n")
     if result is not None:
         print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))
         if args.command == "smoke" and not result["solved"]:

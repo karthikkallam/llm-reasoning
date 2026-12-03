@@ -2,10 +2,10 @@ from collections import Counter
 
 import pytest
 
-from quantlab.dataset import SPLITS, Benchmark
-from quantlab.generate import GENERATORS, PER_FAMILY, generate_dataset
-from quantlab.grading import grade_answer
-from quantlab.schema import Answer
+from llm_reasoning.dataset import SPLITS, Benchmark
+from llm_reasoning.generate import GENERATORS, PER_FAMILY, generate_dataset
+from llm_reasoning.grading import grade_answer
+from llm_reasoning.schema import Answer
 
 
 def test_frozen_benchmark_is_balanced_and_split_by_groups_and_inputs():

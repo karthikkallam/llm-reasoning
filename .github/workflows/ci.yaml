@@ -25,8 +25,8 @@ jobs:
       - run: uv run --no-sync ruff check src tests scripts
       - run: uv run --no-sync ruff format --check src tests scripts
       - run: uv run --no-sync pytest -q
-      - run: uv run --no-sync quantlab verify
-      - run: uv run --no-sync quantlab smoke
+      - run: uv run --no-sync llm-reasoning verify
+      - run: uv run --no-sync llm-reasoning smoke
 
   containers:
     runs-on: ubuntu-24.04
@@ -37,17 +37,17 @@ jobs:
           persist-credentials: false
       - name: Build the API and run the offline example
         run: |
-          docker build -t quantlab-ci .
-          docker run --rm quantlab-ci smoke
+          docker build -t llm-reasoning-ci .
+          docker run --rm llm-reasoning-ci smoke
       - name: Verify both Harbor task containers
         run: |
           for task in options-mispricing lookahead-bias; do
             root="$PWD/harbor/$task"
-            docker build -t "quantlab-$task" "$root/environment"
+            docker build -t "llm-reasoning-$task" "$root/environment"
             docker run --rm --network none \
               --volume "$root/solution:/solution:ro" \
               --volume "$root/tests:/tests:ro" \
-              "quantlab-$task" bash -euc '
+              "llm-reasoning-$task" bash -euc '
                 /solution/solve.sh
                 /tests/test.sh
                 test "$(cat /logs/verifier/reward.txt)" = 1

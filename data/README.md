@@ -1,5 +1,5 @@
 ---
-pretty_name: QuantLab Quantitative Research v1
+pretty_name: LLM Reasoning Quantitative Benchmark v1
 license: cc0-1.0
 language: [en]
 task_categories: [question-answering]
@@ -15,13 +15,13 @@ configs:
         path: data/test.jsonl
 ---
 
-# QuantLab Quantitative Research v1
+# LLM Reasoning Quantitative Benchmark v1
 
 The benchmark consists of synthetic volatility, option, Sharpe, backtest, portfolio, statistical-test, code-review, and revision tasks. Each record has a question, a response schema, and a variant group. Numeric inputs are deliberately small enough to inspect by hand. The benchmark contains 800 training tasks, 80 validation tasks, and 160 test tasks.
 
-Use training for fitting and demonstrations, validation for parameter choices, and test for final reporting. The test split changes task structure or input regime within each family. The reference JSONL and verified tool trajectories are separate artifacts. The split manifest names the groups and gives SHA-256 checksums for the frozen files. [Split manifest](https://github.com/karthikkallam/quantlab/blob/main/data/benchmark/manifest.json)
+Use training for fitting and demonstrations, validation for parameter choices, and test for final reporting. The test split changes task structure or input regime within each family. The reference JSONL and verified tool trajectories are separate artifacts. The split manifest names the groups and gives SHA-256 checksums for the frozen files. [Split manifest](https://github.com/karthikkallam/llm-reasoning/blob/main/data/benchmark/manifest.json)
 
-From a QuantLab clone, the task rows can be loaded with Hugging Face Datasets.
+From the repository root, load the task rows with Hugging Face Datasets.
 
 ```python
 from datasets import load_dataset

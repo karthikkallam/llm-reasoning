@@ -15,6 +15,6 @@ cdf = NormalDist().cdf
 price = strike * math.exp(-rate) * cdf(-d2) - spot * math.exp(-dividend) * cdf(-d1)
 deviation = 5.90 - price
 status = "fair" if abs(deviation) <= 0.05 else ("underpriced" if deviation < 0 else "overpriced")
-target = Path(os.environ.get("QUANTLAB_ANSWER_PATH", "/app/answer.json"))
+target = Path(os.environ.get("LLM_REASONING_ANSWER_PATH", "/app/answer.json"))
 target.write_text(json.dumps({"answers": {"model_price": price, "quote_status": status}}))
 PY

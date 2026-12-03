@@ -1,4 +1,4 @@
-QuantLab
+LLM Reasoning
 
 The optional model workflows use Qwen/Qwen3-0.6B by the Qwen team, which is
 distributed under the Apache License, Version 2.0. The base model weights

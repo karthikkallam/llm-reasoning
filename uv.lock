@@ -1812,8 +1812,8 @@ wheels = [
 ]
 
 [[package]]
-name = "quantlab-research"
-version = "0.1.0"
+name = "llm-reasoning"
+version = "0.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },

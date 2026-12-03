@@ -3,8 +3,8 @@
 Set up the [training environment](../README.md#reproduce-the-study), then export either trained adapter. The export stores a merged bfloat16 checkpoint and the tokenizer on disk. Compose uses the directory as a read-only mount.
 
 ```sh
-uv run --no-sync quantlab export-model \
-  --adapter adapters/grpo --output models/quantlab
+uv run --no-sync llm-reasoning export-model \
+  --adapter adapters/grpo --output models/llm-reasoning
 docker compose up --build --wait
 ```
 
@@ -15,7 +15,7 @@ export COMPOSE_FILE=compose.yaml:compose.cuda.yaml
 docker compose up --build --wait
 ```
 
-The API is published on `127.0.0.1:8000`. The model server stays on the Compose network. `GET /healthz` identifies the loaded dataset and `GET /docs` shows the request and response contracts.
+The API is published on `127.0.0.1:8000`. On the Compose network, vLLM serves the checkpoint as `llm-reasoning-model`. Set `LLM_REASONING_MODEL_DIR` to use a different export directory. `GET /healthz` identifies the loaded dataset and `GET /docs` shows the request and response contracts.
 
 ```sh
 curl --fail --silent http://127.0.0.1:8000/v1/tasks/test-lookahead-000
@@ -44,13 +44,13 @@ nvidia-smi --query-gpu=timestamp,index,name,memory.used --format=csv \
   --loop-ms=250 > runs/serving/gpu-memory.csv
 ```
 
-The vLLM CPU benchmark workflow builds the same service, exercises solve and score over HTTP, and saves raw results with runner and adapter provenance. [Benchmark workflow](https://github.com/karthikkallam/quantlab/actions/workflows/serving.yaml), [vLLM benchmark CLI](https://docs.vllm.ai/en/v0.33.0/benchmarking/cli/)
+The vLLM CPU benchmark workflow builds the same service, exercises solve and score over HTTP, and saves raw results with runner and adapter provenance. [Benchmark workflow](https://github.com/karthikkallam/llm-reasoning/actions/workflows/serving.yaml), [vLLM benchmark CLI](https://docs.vllm.ai/en/v0.33.0/benchmarking/cli/)
 
 ## MCP
 
 ```sh
 uv sync --locked --extra mcp
-uv run --no-sync quantlab mcp
+uv run --no-sync llm-reasoning mcp
 ```
 
 Add this command to a host as a stdio server launched from the repository root. The six calculations use a typed `arguments` object. For example, `calculate_volatility` accepts `{"arguments":{"prices":[100,100,110],"periods_per_year":2}}` and returns the volatility in the observation's `value` object.

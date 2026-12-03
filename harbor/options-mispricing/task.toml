@@ -1,7 +1,7 @@
 schema_version = "1.4"
 
 [task]
-name = "quantlab/options-mispricing"
+name = "llm-reasoning/options-mispricing"
 
 [agent]
 timeout_sec = 120.0

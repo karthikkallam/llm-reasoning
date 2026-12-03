@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from fastapi import FastAPI, HTTPException
 from pydantic import Field
 
+from . import __version__
 from .agent import Attempt, Backend, BackendError, run_agent
 from .dataset import SPLITS, Benchmark
 from .evaluation import few_shot_examples, shots_for
@@ -42,7 +43,7 @@ def create_app(
         if close is not None:
             close()
 
-    app = FastAPI(title="QuantLab", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="LLM Reasoning", version=__version__, lifespan=lifespan)
 
     @app.get("/healthz")
     def health() -> dict[str, str]:

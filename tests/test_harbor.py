@@ -16,7 +16,9 @@ def test_harbor_accepts_the_oracle_and_rejects_a_wrong_answer(tmp_path, name, wr
     task = Path("harbor", name).resolve()
     answer = tmp_path / "answer.json"
     reward = tmp_path / "reward.txt"
-    env = dict(os.environ, QUANTLAB_ANSWER_PATH=str(answer), QUANTLAB_REWARD_PATH=str(reward))
+    env = dict(
+        os.environ, LLM_REASONING_ANSWER_PATH=str(answer), LLM_REASONING_REWARD_PATH=str(reward)
+    )
     verifier = ["bash", str(task / "tests" / "test.sh")]
 
     subprocess.run(["bash", str(task / "solution" / "solve.sh")], check=True, env=env)

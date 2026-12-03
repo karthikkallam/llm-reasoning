@@ -29,5 +29,5 @@ The intervals describe variation across tasks within these eight synthetic famil
 To regenerate the summary from the saved transcripts, run the following command from the repository root.
 
 ```sh
-uv run --no-sync quantlab summarize results/study
+uv run --no-sync llm-reasoning summarize results/study
 ```

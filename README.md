@@ -1,13 +1,13 @@
-# QuantLab
+# Post-Training LLMs for Tool-Augmented Reasoning
 
-Do tools and post-training help a small language model solve quantitative research problems it hasn't seen before? QuantLab tests that question with Qwen3-0.6B on eight synthetic task families. Every answer can be graded from the supplied inputs.
+How much do analytical tools, supervised fine-tuning, and reinforcement learning help a small language model solve unfamiliar problems? This study evaluates Qwen3-0.6B on eight synthetic task families from quantitative finance and statistics. Every answer can be graded from the supplied inputs.
 
 ## Quickstart
 
 ```sh
 uv sync --locked
-uv run --no-sync quantlab verify
-uv run --no-sync quantlab smoke
+uv run --no-sync llm-reasoning verify
+uv run --no-sync llm-reasoning smoke
 ```
 
 The smoke test replays a hand-worked backtest. Starting flat and lagging the signals gives period returns of 0%, 4%, and 3%. Compounding them gives `0.0712`. The command prints the tool name, the computed answer, and the grader verdict.
@@ -48,29 +48,29 @@ The generator pins the random streams by split and family. The [dataset card](da
 
 ## Reproduce the study
 
-Use Python 3.12 through uv. Both trainers accept `--pilot` for a two-step runtime check. A run records its configuration, stage metrics, and adapter hash. Weights & Biases stores logs locally in offline mode.
+Use Python 3.12 through uv. Both trainers accept `--pilot` for a two-step runtime check. A run records its configuration, stage metrics, and adapter hash. Weights & Biases stores logs locally in offline mode under the `llm-reasoning` project.
 
 ```sh
 uv sync --locked --extra training
-uv run --no-sync quantlab train-sft --output runs/sft
-uv run --no-sync quantlab train-grpo --sft-adapter runs/sft/adapter --output runs/grpo
-uv run --no-sync quantlab evaluate --sft-adapter runs/sft/adapter \
+uv run --no-sync llm-reasoning train-sft --output runs/sft
+uv run --no-sync llm-reasoning train-grpo --sft-adapter runs/sft/adapter --output runs/grpo
+uv run --no-sync llm-reasoning evaluate --sft-adapter runs/sft/adapter \
   --grpo-adapter runs/grpo/adapter --output runs/study
-uv run --no-sync quantlab summarize runs/study --output runs/study/summary.json
+uv run --no-sync llm-reasoning summarize runs/study --output runs/study/summary.json
 ```
 
 For an existing local copy of the pinned model, add `--model-path /path/to/Qwen3-0.6B` to the training, evaluation, and export commands. The loader verifies the weight hash. The default device is CUDA, then Metal, then CPU as available. On Metal, `PYTORCH_ENABLE_MPS_FALLBACK=1` allows unsupported operations to fall back to CPU. The CUDA-only QLoRA profile uses `uv sync --locked --extra training --extra qlora` and `train-sft --device cuda --qlora`.
 
 Each evaluation condition can resume from its completed tasks. Use `--split validation --cases-per-family 2` and a fresh output directory to check changes before touching the held-out study. The [methods notes](docs/methods.md) cover scoring, the training settings, and what can be inferred from the comparison.
 
-The published LoRA and GRPO weights are available in `adapters/sft` and `adapters/grpo`. The GitHub release includes archives for the adapters and the three public task splits. [Release assets](https://github.com/karthikkallam/quantlab/releases/tag/v0.1.0)
+The published LoRA and GRPO weights are available in `adapters/sft` and `adapters/grpo`. The GitHub release includes archives for the adapters and the three public task splits. [Release assets](https://github.com/karthikkallam/llm-reasoning/releases/tag/v0.2.0)
 
 ## Serve a trained adapter
 
 Export a merged model, then bring up vLLM and FastAPI on a Linux Docker host. The [serving guide](docs/serving.md) includes CPU and NVIDIA profiles, HTTP and MCP examples, and the latency workload.
 
 ```sh
-uv run --no-sync quantlab export-model --adapter adapters/grpo --output models/quantlab
+uv run --no-sync llm-reasoning export-model --adapter adapters/grpo --output models/llm-reasoning
 docker compose up --build --wait
 curl --fail --silent http://127.0.0.1:8000/v1/tasks/test-lookahead-000
 ```

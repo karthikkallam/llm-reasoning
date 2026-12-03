@@ -11,5 +11,5 @@ COPY data/benchmark ./data/benchmark
 
 USER 10001:10001
 EXPOSE 8000
-ENTRYPOINT ["/app/.venv/bin/quantlab"]
+ENTRYPOINT ["/app/.venv/bin/llm-reasoning"]
 CMD ["serve", "--host", "0.0.0.0"]

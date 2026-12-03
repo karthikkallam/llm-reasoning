@@ -14,6 +14,6 @@ for index, change in enumerate(returns):
     equity *= 1 + position * change - 0.001 * abs(position - previous)
     previous = position
 
-target = Path(os.environ.get("QUANTLAB_ANSWER_PATH", "/app/answer.json"))
+target = Path(os.environ.get("LLM_REASONING_ANSWER_PATH", "/app/answer.json"))
 target.write_text(json.dumps({"answers": {"lookahead": True, "net_return": equity - 1}}))
 PY

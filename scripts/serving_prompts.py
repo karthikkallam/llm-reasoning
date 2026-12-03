@@ -6,9 +6,9 @@ from pathlib import Path
 
 from transformers import AutoTokenizer
 
-from quantlab.agent import messages_for
-from quantlab.dataset import Benchmark
-from quantlab.evaluation import select_tasks
+from llm_reasoning.agent import messages_for
+from llm_reasoning.dataset import Benchmark
+from llm_reasoning.evaluation import select_tasks
 
 
 def main() -> None:

@@ -5,12 +5,13 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from quantlab.agent import BackendError, Generation
-from quantlab.backends import VLLMBackend
-from quantlab.dataset import Benchmark
-from quantlab.evaluation import evaluate, few_shot_examples, shots_for, summarize
-from quantlab.serving import create_app
-from quantlab.smoke import offline_example
+from llm_reasoning import __version__
+from llm_reasoning.agent import BackendError, Generation
+from llm_reasoning.backends import VLLMBackend
+from llm_reasoning.dataset import Benchmark
+from llm_reasoning.evaluation import evaluate, few_shot_examples, shots_for, summarize
+from llm_reasoning.serving import create_app
+from llm_reasoning.smoke import offline_example
 
 
 class ZeroVolatility:
@@ -23,6 +24,10 @@ def test_api_lookup_solve_and_score():
     benchmark = Benchmark()
     task_id = "test-volatility-000"
     client = TestClient(create_app(benchmark, ZeroVolatility()))
+    assert client.get("/openapi.json").json()["info"] == {
+        "title": "LLM Reasoning",
+        "version": __version__,
+    }
     health = client.get("/healthz")
     assert health.status_code == 200
     assert health.json()["dataset_sha256"] == benchmark.fingerprint
@@ -81,7 +86,7 @@ def test_vllm_uses_the_served_model_and_normalizes_tool_calls():
     def respond(request):
         assert request.url.path == "/v1/chat/completions"
         body = json.loads(request.content)
-        assert body["model"] == "quantlab-model"
+        assert body["model"] == "llm-reasoning-model"
         assert body["chat_template_kwargs"] == {"enable_thinking": False}
         assert body["parallel_tool_calls"] is False
         assert body["max_tokens"] == 64
@@ -108,7 +113,7 @@ def test_vllm_uses_the_served_model_and_normalizes_tool_calls():
             },
         )
 
-    backend = VLLMBackend("http://model:8000/v1", "quantlab-model")
+    backend = VLLMBackend("http://model:8000/v1", "llm-reasoning-model")
     backend.close()
     backend._client = httpx.Client(
         base_url="http://model:8000/v1/", transport=httpx.MockTransport(respond)
@@ -136,8 +141,8 @@ def test_few_shot_examples_cannot_repeat_the_current_task():
 
 def test_mcp_registers_only_stateless_tools():
     pytest.importorskip("mcp")
-    from quantlab.mcp_server import create_server
-    from quantlab.tools import ANALYTICAL_TOOLS
+    from llm_reasoning.mcp_server import create_server
+    from llm_reasoning.tools import ANALYTICAL_TOOLS
 
     async def run():
         server = create_server()

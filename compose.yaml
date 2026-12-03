@@ -23,7 +23,7 @@ services:
       - --model
       - /model
       - --served-model-name
-      - quantlab-model
+      - llm-reasoning-model
       - --max-model-len
       - "4096"
       - --dtype
@@ -38,7 +38,7 @@ services:
       HF_HUB_OFFLINE: "1"
     shm_size: 2g
     volumes:
-      - "${QUANTLAB_MODEL_DIR:-./models/quantlab}:/model:ro"
+      - "${LLM_REASONING_MODEL_DIR:-./models/llm-reasoning}:/model:ro"
     healthcheck:
       test:
         - CMD

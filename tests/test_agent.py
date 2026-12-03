@@ -2,11 +2,11 @@ import json
 
 import pytest
 
-from quantlab.agent import Generation, qwen_generation, run_agent
-from quantlab.grading import grade_answer, grade_text
-from quantlab.rollouts import ResearchEnvironment, reward_rollouts
-from quantlab.schema import AnswerField, Reference, Task
-from quantlab.tools import Episode, make_call
+from llm_reasoning.agent import Generation, qwen_generation, run_agent
+from llm_reasoning.grading import grade_answer, grade_text
+from llm_reasoning.rollouts import ResearchEnvironment, reward_rollouts
+from llm_reasoning.schema import AnswerField, Reference, Task
+from llm_reasoning.tools import Episode, make_call
 
 
 @pytest.fixture

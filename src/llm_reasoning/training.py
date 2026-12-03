@@ -52,7 +52,7 @@ def _setup(run: TrainingRun) -> str:
         "WANDB_CONSOLE": "off",
         "WANDB_DISABLE_CODE": "true",
         "WANDB_SILENT": "true",
-        "WANDB_PROJECT": "quantlab",
+        "WANDB_PROJECT": "llm-reasoning",
     }.items():
         os.environ.setdefault(name, value)
     return device
