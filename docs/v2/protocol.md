@@ -40,3 +40,8 @@ The V2 short-SFT validation showed successful feed retries followed by invalid n
 misread final observations. A separate validation arm applies the public answer grammar
 once the third observation has exhausted the tool budget. Earlier turns keep the same
 tools and decoding. This condition tests final response formatting under the existing budget.
+
+The model-size comparison also has a nested 64-task panel, saved before held-out inference.
+The 1.7B pilot's latency motivated this compute limit. If 4B fits but would exceed the
+run budget on that panel, use its frozen 32-task subset and compare the same subset of
+the smaller models. Report which panel each paired interval uses.
