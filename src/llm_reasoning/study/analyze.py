@@ -12,11 +12,14 @@ import numpy as np
 
 from ..agent import qwen_generation
 from ..dataset import Benchmark, write_json
+from ..grading import submission_matches_task
 from ..schema import Split
-from ..tools import SUBMIT
+from ..tools import SUBMIT, Invocation
+from .audit_v1 import v1_plans
 from .benchmark import StudyBenchmark
+from .evaluate import feed_recovery, plan_from_events
 from .models import answer_text
-from .trace import answer_from_trace, independently_grade
+from .trace import answer_from_trace, call_metrics, independently_grade
 
 
 def load_run(path: Path) -> tuple[dict, list[dict]]:
@@ -41,6 +44,9 @@ def regrade(settings: dict, trials: Sequence[dict]) -> int:
     split: Split = settings["split"]
     tasks = {row.id: row for row in benchmark.tasks(split)}
     references = benchmark.references(split)
+    procedures = benchmark.procedures(split) if isinstance(benchmark, StudyBenchmark) else {}
+    tools = settings["condition"]["tools"]
+    legacy_plans = v1_plans(benchmark, split) if tools and isinstance(benchmark, Benchmark) else {}
     count = 0
     for trial in trials:
         if "infrastructure_error" in trial:
@@ -61,6 +67,20 @@ def regrade(settings: dict, trials: Sequence[dict]) -> int:
             raise ValueError(f"Saved grade disagrees with trace for {task.id}.")
         if (answer.model_dump() if answer else None) != trial["attempt"]["answer"]:
             raise ValueError(f"Saved answer disagrees with trace for {task.id}.")
+        if (answer is not None and submission_matches_task(task, answer)) != trial["strict_format"]:
+            raise ValueError(f"Saved format verdict disagrees with trace for {task.id}.")
+        events = [Invocation.model_validate(item) for item in trial["attempt"]["invocations"]]
+        procedure = procedures.get(task.id)
+        if tools:
+            expected = plan_from_events(procedure.events) if procedure else legacy_plans[task.id]
+            if call_metrics(expected, events) != trial["semantic"]:
+                raise ValueError(f"Saved tool metrics disagree with trace for {task.id}.")
+        if (
+            procedure
+            and procedure.feed is not None
+            and feed_recovery(events) != trial["feed_recovery"]
+        ):
+            raise ValueError(f"Saved feed recovery disagrees with trace for {task.id}.")
         count += 1
     return count
 

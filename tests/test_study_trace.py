@@ -1,4 +1,9 @@
+from pathlib import Path
+
+import pytest
+
 from llm_reasoning.dataset import Benchmark
+from llm_reasoning.study.analyze import load_run, regrade
 from llm_reasoning.study.audit_v1 import audit
 from llm_reasoning.study.trace import ExpectedCall, call_metrics, relaxed_answer
 from llm_reasoning.tools import Episode, make_call
@@ -31,3 +36,11 @@ def test_published_traces_reproduce_v1_results():
     assert report["regraded_trials"] == 960
     assert report["grpo_log"]["tied_steps"] == report["grpo_log"]["zero_gradient_steps"] == 34
     assert report["conditions"]["sft_tools"]["overall"]["solved"] == 66
+
+
+def test_published_v2_tool_audit_detects_a_changed_argument_count():
+    settings, trials = load_run(Path("results/v2/validation/sft-main-42/tools"))
+    assert regrade(settings, trials) == len(trials)
+    trials[0]["semantic"]["correct_arguments"] += 1
+    with pytest.raises(ValueError, match="Saved tool metrics"):
+        regrade(settings, trials)

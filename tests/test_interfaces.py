@@ -195,6 +195,35 @@ def test_v2_api_replays_the_dynamic_feed_without_exposing_hidden_prices():
     assert verdict.json()["success"]
 
 
+def test_v2_api_dispatches_the_position_sizing_calculator():
+    from llm_reasoning.study.benchmark import StudyBenchmark
+
+    benchmark = StudyBenchmark()
+    task_id = "validation-volatility-000"
+    plan = benchmark.procedures("validation")[task_id]
+    answer = benchmark.references("validation")[task_id]
+
+    class SizingClient:
+        def generate(self, messages, tools, max_tokens, seed):
+            observed = [
+                json.loads(message["content"]) for message in messages if message["role"] == "tool"
+            ]
+            assert all(result["ok"] for result in observed)
+            if len(observed) < len(plan.events):
+                return Generation(calls=(plan.events[len(observed)].call,), tokens=15)
+            return Generation(content=json.dumps({"answers": answer.answers}), tokens=15)
+
+    client = TestClient(create_app(benchmark, SizingClient()))
+    result = client.post("/v1/solve", json={"task_id": task_id})
+    assert result.status_code == 200
+    invocations = result.json()["invocations"]
+    assert [event["call"]["name"] for event in invocations] == [
+        "calculate_volatility",
+        "size_position",
+    ]
+    assert invocations[-1]["observation"]["ok"]
+
+
 def test_mcp_stdio_handshake_and_call():
     pytest.importorskip("mcp")
     import sys
