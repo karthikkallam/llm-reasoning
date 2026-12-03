@@ -160,6 +160,7 @@ class StudyBackend:
         *,
         tokenizer=None,
         model=None,
+        weight_int8: bool = False,
     ) -> None:
         import torch
         from transformers import AutoModelForCausalLM
@@ -167,6 +168,10 @@ class StudyBackend:
         from ..backends import load_tokenizer
 
         self.device = select_device(device)
+        if weight_int8 and self.device != "cpu":
+            raise ValueError("Dynamic INT8 runs on CPU. Choose --device cpu.")
+        if self.device == "cpu":
+            torch.set_num_threads(min(torch.get_num_threads(), 6))
         self.dtype = (
             torch.float32
             if self.device == "cpu"
@@ -201,6 +206,31 @@ class StudyBackend:
                 raise ValueError("Adapter was trained over a different base checkpoint.")
             self.model = PeftModel.from_pretrained(self.model, str(adapter))
         self.model.eval()
+        self.parameter_count = sum(parameter.numel() for parameter in self.model.parameters())
+        self.precision = str(self.dtype)
+        if weight_int8:
+            if adapter is not None:
+                self.model = self.model.merge_and_unload(safe_merge=True)
+            if not torch.backends.quantized.supported_engines:
+                raise ValueError("This PyTorch build has no quantized CPU engine.")
+            engine = torch.backends.quantized.engine
+            if engine == "none":
+                engine = next(
+                    name for name in torch.backends.quantized.supported_engines if name != "none"
+                )
+                torch.backends.quantized.engine = engine
+            self.model = torch.ao.quantization.quantize_dynamic(
+                self.model,
+                {torch.nn.Linear},
+                dtype=torch.qint8,
+                inplace=True,
+            )
+            if not any(
+                isinstance(layer, torch.ao.nn.quantized.dynamic.Linear)
+                for layer in self.model.modules()
+            ):
+                raise ValueError("No linear layers were quantized.")
+            self.precision = f"dynamic_int8_{engine}"
         self._lock = threading.Lock()
         self._grammar_tokenizer = None
         self.begin()
