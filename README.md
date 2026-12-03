@@ -63,7 +63,19 @@ For an existing local copy of the pinned model, add `--model-path /path/to/Qwen3
 
 Each evaluation condition can resume from its completed tasks. Use `--split validation --cases-per-family 2` and a fresh output directory to check changes before touching the held-out study. The [methods notes](docs/methods.md) cover scoring, the training settings, and what can be inferred from the comparison.
 
-The published LoRA and GRPO weights are available in `adapters/sft` and `adapters/grpo`. The GitHub release includes archives for the adapters and the three public task splits. [Release assets](https://github.com/karthikkallam/llm-reasoning/releases/tag/v0.2.0)
+### Try the released adapters
+
+The repository includes the SFT and GRPO weights. Run one validation case per family on each adapter to check the setup.
+
+```sh
+uv sync --locked --extra training
+uv run --no-sync llm-reasoning evaluate --split validation --cases-per-family 1 \
+  --condition sft_tools --condition grpo_tools \
+  --sft-adapter adapters/sft --grpo-adapter adapters/grpo \
+  --output runs/release-check
+```
+
+Downloadable archives include the adapter weights, tokenizers, and three public benchmark splits. [Release assets](https://github.com/karthikkallam/llm-reasoning/releases/tag/v0.2.0)
 
 ## Serve a trained adapter
 

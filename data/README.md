@@ -21,6 +21,8 @@ The benchmark consists of synthetic volatility, option, Sharpe, backtest, portfo
 
 Use training for fitting and demonstrations, validation for parameter choices, and test for final reporting. The test split changes task structure or input regime within each family. The reference JSONL and verified tool trajectories are separate artifacts. The split manifest names the groups and gives SHA-256 checksums for the frozen files. [Split manifest](https://github.com/karthikkallam/llm-reasoning/blob/main/data/benchmark/manifest.json)
 
+The release archive includes a `SHA256SUMS` file for the public task files. From a clone, `llm-reasoning verify` also checks the reference answers and training demonstrations against the frozen manifest.
+
 From the repository root, load the task rows with Hugging Face Datasets.
 
 ```python

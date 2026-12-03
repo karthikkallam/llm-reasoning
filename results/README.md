@@ -26,8 +26,18 @@ The notebook walks through a put quote copied into the theoretical price, a port
 
 The intervals describe variation across tasks within these eight synthetic families under one training and decoding seed. The test set is public and the problem variants are finite. A new study should use fresh task groups to measure broader generalization.
 
-To regenerate the summary from the saved transcripts, run the following command from the repository root.
+Recompute the summary from the saved transcripts and compare it with the committed one.
 
 ```sh
-uv run --no-sync llm-reasoning summarize results/study
+uv sync --locked
+uv run --no-sync llm-reasoning summarize results/study --output runs/study-check/summary.json
+cmp results/study/summary.json runs/study-check/summary.json
+```
+
+To execute the notebook locally, install the analysis dependencies and write the executed copy under `runs/`.
+
+```sh
+uv sync --locked --group analysis
+uv run --no-sync jupyter nbconvert --to notebook --execute \
+  --output-dir runs/notebook-check notebooks/analysis.ipynb
 ```
