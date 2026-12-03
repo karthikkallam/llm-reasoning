@@ -45,6 +45,7 @@ class Condition:
     thinking: bool = False
     constrained: bool = False
     observations: bool = False
+    constrain_after_calls: bool = False
 
     @property
     def system(self) -> str:
@@ -64,6 +65,9 @@ CONDITIONS = {
     "schema": Condition(strong=True, constrained=True),
     "observations": Condition(strong=True, observations=True),
     "schema_observations": Condition(strong=True, constrained=True, observations=True),
+    "tools_final_schema": Condition(
+        strong=True, tools=True, constrained=True, constrain_after_calls=True
+    ),
 }
 
 
@@ -239,6 +243,7 @@ def run_case(
         thinking=condition.thinking,
         sampling=sampling,
         constrained_task=task if condition.constrained else None,
+        constrain_after_calls=condition.constrain_after_calls,
     )
     attempt = run_agent(
         backend,
@@ -288,7 +293,11 @@ def run_panel(
     settings = {
         **settings,
         "system": condition.system,
-        "condition": asdict(condition),
+        "condition": {
+            key: value
+            for key, value in asdict(condition).items()
+            if key != "constrain_after_calls" or value
+        },
         "seed": seed,
         "token_budget": token_budget,
         "sampling": asdict(sampling),

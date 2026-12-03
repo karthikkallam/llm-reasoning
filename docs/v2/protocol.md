@@ -35,3 +35,8 @@ The first controlled V2 GRPO arms use the same eight training tasks, four sample
 The fixed-policy probes vary eight versus four samples and default versus wider sampling. Compare them on paired prompts with identical inputs and inspect whether score differences represent correct arguments. Run wider or eight-rollout optimization only if the pilot can fit it without sustained memory pressure. Train a replicate of the selected GRPO profile at another seed when its cost permits. Choose the GRPO checkpoint for test by validation exact solutions, correct fields and then shorter training.
 
 All primary test arms share the frozen 256-task panel, with 128 tasks from each regime. Lower-cost exploratory tests use prespecified nested or validation-only panels and report their exact denominator. Compare local model sizes at bfloat16 on the same Mac when they fit. The CPU dynamic INT8 experiment is a separate matched comparison with the same PyTorch checkpoint in float32.
+
+The V2 short-SFT validation showed successful feed retries followed by invalid nulls and
+misread final observations. A separate validation arm applies the public answer grammar
+once the third observation has exhausted the tool budget. Earlier turns keep the same
+tools and decoding. This condition tests final response formatting under the existing budget.
