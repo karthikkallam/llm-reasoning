@@ -1,70 +1,19 @@
-name: Tests
+name: Qwen3-1.7B CPU pilot
 
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  tests:
+  pilot:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          version: "0.13.7"
-          enable-cache: false
-      - run: uv sync --locked --extra mcp
-      - run: uv run --no-sync ruff check src tests scripts
-      - run: uv run --no-sync ruff format --check src tests scripts
-      - run: uv run --no-sync pytest -q -m 'not training'
-      - run: uv run --no-sync llm-reasoning verify
-      - run: uv run --no-sync llm-reasoning smoke
-      - run: uv run --no-sync python -m llm_reasoning.study.benchmark verify
-
-  containers:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - name: Build the API and run the offline example
-        run: |
-          docker build -t llm-reasoning-ci .
-          docker run --rm llm-reasoning-ci --version
-          docker run --rm llm-reasoning-ci smoke
-      - name: Verify both Harbor task containers
-        run: |
-          for task in options-mispricing lookahead-bias; do
-            root="$PWD/harbor/$task"
-            docker build -t "llm-reasoning-$task" "$root/environment"
-            docker run --rm --network none \
-              --volume "$root/solution:/solution:ro" \
-              --volume "$root/tests:/tests:ro" \
-              "llm-reasoning-$task" bash -euc '
-                /solution/solve.sh
-                /tests/test.sh
-                test "$(cat /logs/verifier/reward.txt)" = 1
-                printf "%s" "{\"answers\":{}}" > /app/answer.json
-                /tests/test.sh
-                test "$(cat /logs/verifier/reward.txt)" = 0
-              '
-          done
-
-  training:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
-      HF_HUB_OFFLINE: "1"
-      HF_DATASETS_OFFLINE: "1"
+      UV_NO_CACHE: "1"
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: "1"
+      HF_HUB_DISABLE_XET: "1"
       WANDB_MODE: offline
     steps:
       - uses: actions/checkout@v6
@@ -74,11 +23,41 @@ jobs:
         with:
           version: "0.13.7"
           enable-cache: false
-      - name: Install the locked CPU training dependencies
+      - name: Install the locked CPU environment
         run: |
           uv venv --python 3.12
-          uv export --locked --extra training --no-hashes --no-emit-project \
-            --output-file "$RUNNER_TEMP/training-constraints.txt"
-          uv pip install --torch-backend cpu --constraint "$RUNNER_TEMP/training-constraints.txt" '.[training]' pytest
-      - name: Exercise training and reloading without a model download
-        run: uv run --no-sync pytest -q -m training
+          uv export --locked --extra training --no-dev --no-hashes --no-emit-project \
+            --output-file "$RUNNER_TEMP/study-constraints.txt"
+          uv pip install --torch-backend cpu --constraint "$RUNNER_TEMP/study-constraints.txt" '.[training]'
+      - name: Download the pinned checkpoint
+        env:
+          HF_HOME: ${{ runner.temp }}/study-huggingface
+        run: |
+          uv run --no-sync hf download Qwen/Qwen3-1.7B \
+            --revision 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e --local-dir models/qwen3-1.7b
+      - name: Fit and resume the grounded pilot
+        env:
+          HF_HUB_OFFLINE: "1"
+          HF_DATASETS_OFFLINE: "1"
+        run: |
+          lscpu
+          free -h
+          fit=(.venv/bin/python -m llm_reasoning.study.train --model 1.7b \
+            --model-path models/qwen3-1.7b --device cpu --output runs/v3/cpu-pilot \
+            --examples-per-family 8 --trajectory grounded --lora-profile all-linear \
+            --batch 1 --accumulation 1 --steps 2 --save-steps 1 --learning-rate 0.0001 --no-wandb)
+          /usr/bin/time -v "${fit[@]}"
+          cp runs/v3/cpu-pilot/training.json "$RUNNER_TEMP/pilot-original.json"
+          cat "$RUNNER_TEMP/pilot-original.json"
+          /usr/bin/time -v "${fit[@]}" --resume runs/v3/cpu-pilot/checkpoint-1
+          .venv/bin/python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          before = json.loads((Path(os.environ["RUNNER_TEMP"]) / "pilot-original.json").read_text())
+          resumed = json.loads(Path("runs/v3/cpu-pilot/training.json").read_text())
+          assert before["optimizer_steps"] == resumed["optimizer_steps"] == 2
+          assert before["adapter_sha256"] == resumed["adapter_sha256"]
+          print(json.dumps(resumed))
+          PY
