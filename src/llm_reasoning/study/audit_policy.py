@@ -58,8 +58,9 @@ def audit(benchmark: StudyBenchmark, directory: Path) -> dict:
         if len(ids) != 1 or len(batch) != settings["rollouts"]:
             raise ValueError(f"Fragmented rollout group at step {step}.")
         task_id = next(iter(ids))
-        if task_id not in training["task_ids"]:
-            raise ValueError(f"Unexpected training task {task_id}.")
+        schedule = training["task_ids"]
+        if task_id != schedule[(step - 1) % len(schedule)]:
+            raise ValueError(f"Training task {task_id} disagrees with the schedule at step {step}.")
         task = tasks[task_id]
         plan = plan_from_events(plans[task_id].events)
         scores = []

@@ -1,0 +1,30 @@
+{
+  "adapter_sha256": "e5966f6242b7d8a2460031af05c9b005c593f933143faf7615b9d539a99befc8",
+  "completion_budget": 640,
+  "dataset_sha256": "ab25281b6e468612ee73ef6e6fd218d910d745740fc28b791e8c3a83a743da9a",
+  "draws": 8,
+  "profiles": {
+    "default": {
+      "temperature": 0.7,
+      "top_k": 20,
+      "top_p": 0.8
+    },
+    "wide": {
+      "temperature": 1.05,
+      "top_k": 50,
+      "top_p": 0.97
+    }
+  },
+  "seed": 811,
+  "suite": "v2",
+  "task_ids": [
+    "train-audit-412",
+    "train-exposure-319",
+    "train-hypothesis-314",
+    "train-lookahead-009",
+    "train-options-142",
+    "train-revision-357",
+    "train-sharpe-091",
+    "train-volatility-044"
+  ]
+}

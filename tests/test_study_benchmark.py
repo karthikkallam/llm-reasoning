@@ -37,3 +37,25 @@ def test_live_feed_requires_recovery_and_has_isolated_call_limits():
     assert right.invocations == []
     assert right.invoke(first.call) == response
     assert len(right.invocations) == 1
+
+
+def test_scale_panels_are_nested_and_balanced():
+    import json
+    from pathlib import Path
+
+    benchmark = StudyBenchmark()
+    by_id = {row.id: row for row in benchmark.tasks("test")}
+    universe = set(by_id)
+    for filename, per_stratum in (
+        ("test-panel.json", 16),
+        ("scale-panel.json", 4),
+        ("scale-pilot-panel.json", 2),
+    ):
+        layout = json.loads(Path("configs/study", filename).read_text())
+        assert layout["dataset_sha256"] == benchmark.fingerprint
+        panel = set(layout["task_ids"])
+        assert len(panel) == 16 * per_stratum
+        assert panel <= universe
+        counts = Counter((by_id[task].family, by_id[task].distribution) for task in panel)
+        assert set(counts.values()) == {per_stratum}
+        universe = panel

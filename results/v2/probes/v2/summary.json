@@ -1,0 +1,1186 @@
+{
+  "groups": [
+    {
+      "draws": 4,
+      "family": "audit",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.11666666665,
+        "reward_values": {
+          "0.0666666667": 1,
+          "0.1333333333": 3
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": false,
+        "tokens": 689,
+        "unique_traces": 4,
+        "variance": 0.0008333333316666665
+      },
+      "id": "train-audit-412",
+      "profile": "default",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.12916666665,
+        "reward_values": {
+          "0.0791666667": 1,
+          "0.1458333333": 3
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": false,
+        "tokens": 689,
+        "unique_traces": 4,
+        "variance": 0.0008333333316666669
+      }
+    },
+    {
+      "draws": 8,
+      "family": "audit",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.1,
+        "reward_values": {
+          "0.0666666667": 4,
+          "0.1333333333": 4
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": false,
+        "tokens": 1348,
+        "unique_traces": 8,
+        "variance": 0.0011111111088888887
+      },
+      "id": "train-audit-412",
+      "profile": "default",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.1125,
+        "reward_values": {
+          "0.0791666667": 4,
+          "0.1458333333": 4
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": false,
+        "tokens": 1348,
+        "unique_traces": 8,
+        "variance": 0.0011111111088888891
+      }
+    },
+    {
+      "draws": 4,
+      "family": "exposure",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.0,
+        "reward_values": {
+          "0.0": 4
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": true,
+        "tokens": 972,
+        "unique_traces": 4,
+        "variance": 0.0
+      },
+      "id": "train-exposure-319",
+      "profile": "default",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.0,
+        "reward_values": {
+          "0.0": 4
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": true,
+        "tokens": 972,
+        "unique_traces": 4,
+        "variance": 0.0
+      }
+    },
+    {
+      "draws": 8,
+      "family": "exposure",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.0,
+        "reward_values": {
+          "0.0": 8
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": true,
+        "tokens": 1858,
+        "unique_traces": 8,
+        "variance": 0.0
+      },
+      "id": "train-exposure-319",
+      "profile": "default",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.0,
+        "reward_values": {
+          "0.0": 8
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": true,
+        "tokens": 1858,
+        "unique_traces": 8,
+        "variance": 0.0
+      }
+    },
+    {
+      "draws": 4,
+      "family": "hypothesis",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.11666666665,
+        "reward_values": {
+          "0.0666666667": 1,
+          "0.1333333333": 3
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": false,
+        "tokens": 812,
+        "unique_traces": 4,
+        "variance": 0.0008333333316666665
+      },
+      "id": "train-hypothesis-314",
+      "profile": "default",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.138690476225,
+        "reward_values": {
+          "0.0886904762": 1,
+          "0.1553571429": 3
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": false,
+        "tokens": 812,
+        "unique_traces": 4,
+        "variance": 0.0008333333341666664
+      }
+    },
+    {
+      "draws": 8,
+      "family": "hypothesis",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.2166666666625,
+        "reward_values": {
+          "0.0666666667": 3,
+          "0.1333333333": 4,
+          "1.0": 1
+        },
+        "rollouts": 8,
+        "solved": 1,
+        "tied": false,
+        "tokens": 1626,
+        "unique_traces": 8,
+        "variance": 0.08861111111013889
+      },
+      "id": "train-hypothesis-314",
+      "profile": "default",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.235937500025,
+        "reward_values": {
+          "0.0886904762": 3,
+          "0.1553571429": 4,
+          "1.0": 1
+        },
+        "rollouts": 8,
+        "solved": 1,
+        "tied": false,
+        "tokens": 1626,
+        "unique_traces": 8,
+        "variance": 0.08435116722019717
+      }
+    },
+    {
+      "draws": 4,
+      "family": "lookahead",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.0,
+        "reward_values": {
+          "0.0": 4
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": true,
+        "tokens": 998,
+        "unique_traces": 4,
+        "variance": 0.0
+      },
+      "id": "train-lookahead-009",
+      "profile": "default",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.0,
+        "reward_values": {
+          "0.0": 4
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": true,
+        "tokens": 998,
+        "unique_traces": 4,
+        "variance": 0.0
+      }
+    },
+    {
+      "draws": 8,
+      "family": "lookahead",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.0,
+        "reward_values": {
+          "0.0": 8
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": true,
+        "tokens": 1750,
+        "unique_traces": 8,
+        "variance": 0.0
+      },
+      "id": "train-lookahead-009",
+      "profile": "default",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.0,
+        "reward_values": {
+          "0.0": 8
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": true,
+        "tokens": 1750,
+        "unique_traces": 8,
+        "variance": 0.0
+      }
+    },
+    {
+      "draws": 4,
+      "family": "options",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.0,
+        "reward_values": {
+          "0.0": 4
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": true,
+        "tokens": 1176,
+        "unique_traces": 2,
+        "variance": 0.0
+      },
+      "id": "train-options-142",
+      "profile": "default",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.0,
+        "reward_values": {
+          "0.0": 4
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": true,
+        "tokens": 1176,
+        "unique_traces": 2,
+        "variance": 0.0
+      }
+    },
+    {
+      "draws": 8,
+      "family": "options",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.0,
+        "reward_values": {
+          "0.0": 8
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": true,
+        "tokens": 2304,
+        "unique_traces": 2,
+        "variance": 0.0
+      },
+      "id": "train-options-142",
+      "profile": "default",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.0,
+        "reward_values": {
+          "0.0": 8
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": true,
+        "tokens": 2304,
+        "unique_traces": 2,
+        "variance": 0.0
+      }
+    },
+    {
+      "draws": 4,
+      "family": "revision",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.016666666675,
+        "reward_values": {
+          "0.0": 3,
+          "0.0666666667": 1
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": false,
+        "tokens": 437,
+        "unique_traces": 4,
+        "variance": 0.0008333333341666667
+      },
+      "id": "train-revision-357",
+      "profile": "default",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.085416666675,
+        "reward_values": {
+          "0.06875": 3,
+          "0.1354166667": 1
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": false,
+        "tokens": 437,
+        "unique_traces": 4,
+        "variance": 0.0008333333341666664
+      }
+    },
+    {
+      "draws": 8,
+      "family": "revision",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.025,
+        "reward_values": {
+          "0.0": 6,
+          "0.0666666667": 1,
+          "0.1333333333": 1
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": false,
+        "tokens": 1004,
+        "unique_traces": 8,
+        "variance": 0.002152777777222222
+      },
+      "id": "train-revision-357",
+      "profile": "default",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.1265625,
+        "reward_values": {
+          "0.06875": 5,
+          "0.1354166667": 1,
+          "0.2": 1,
+          "0.3333333333": 1
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": false,
+        "tokens": 1004,
+        "unique_traces": 8,
+        "variance": 0.00811713324487847
+      }
+    },
+    {
+      "draws": 4,
+      "family": "sharpe",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.0,
+        "reward_values": {
+          "0.0": 4
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": true,
+        "tokens": 1027,
+        "unique_traces": 4,
+        "variance": 0.0
+      },
+      "id": "train-sharpe-091",
+      "profile": "default",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.00018939395,
+        "reward_values": {
+          "0.0": 3,
+          "0.0007575758": 1
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": false,
+        "tokens": 1027,
+        "unique_traces": 4,
+        "variance": 1.076102048898075e-07
+      }
+    },
+    {
+      "draws": 8,
+      "family": "sharpe",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.0,
+        "reward_values": {
+          "0.0": 8
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": true,
+        "tokens": 2154,
+        "unique_traces": 8,
+        "variance": 0.0
+      },
+      "id": "train-sharpe-091",
+      "profile": "default",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 9.4696975e-05,
+        "reward_values": {
+          "0.0": 7,
+          "0.0007575758": 1
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": false,
+        "tokens": 2154,
+        "unique_traces": 8,
+        "variance": 6.277261951905438e-08
+      }
+    },
+    {
+      "draws": 4,
+      "family": "volatility",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.016666666675,
+        "reward_values": {
+          "0.0": 3,
+          "0.0666666667": 1
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": false,
+        "tokens": 413,
+        "unique_traces": 4,
+        "variance": 0.0008333333341666667
+      },
+      "id": "train-volatility-044",
+      "profile": "default",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.060416666674999994,
+        "reward_values": {
+          "0.015": 3,
+          "0.1966666667": 1
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": false,
+        "tokens": 413,
+        "unique_traces": 4,
+        "variance": 0.006188020835604166
+      }
+    },
+    {
+      "draws": 8,
+      "family": "volatility",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.025000000012500002,
+        "reward_values": {
+          "0.0": 5,
+          "0.0666666667": 3
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": false,
+        "tokens": 923,
+        "unique_traces": 8,
+        "variance": 0.0010416666677083334
+      },
+      "id": "train-volatility-044",
+      "profile": "default",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.08312500001249999,
+        "reward_values": {
+          "0.015": 5,
+          "0.1966666667": 3
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": false,
+        "tokens": 923,
+        "unique_traces": 8,
+        "variance": 0.0077350260445052076
+      }
+    },
+    {
+      "draws": 4,
+      "family": "audit",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.033333333325,
+        "reward_values": {
+          "0.0": 3,
+          "0.1333333333": 1
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": false,
+        "tokens": 670,
+        "unique_traces": 4,
+        "variance": 0.0033333333316666663
+      },
+      "id": "train-audit-412",
+      "profile": "wide",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.036458333325,
+        "reward_values": {
+          "0.0": 2,
+          "0.0125": 1,
+          "0.1333333333": 1
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": false,
+        "tokens": 670,
+        "unique_traces": 4,
+        "variance": 0.0031542968733854165
+      }
+    },
+    {
+      "draws": 8,
+      "family": "audit",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.05,
+        "reward_values": {
+          "0.0": 4,
+          "0.0666666667": 2,
+          "0.1333333333": 2
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": false,
+        "tokens": 1344,
+        "unique_traces": 8,
+        "variance": 0.003055555554444444
+      },
+      "id": "train-audit-412",
+      "profile": "wide",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.05625,
+        "reward_values": {
+          "0.0": 3,
+          "0.0125": 1,
+          "0.0791666667": 2,
+          "0.1333333333": 1,
+          "0.1458333333": 1
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": false,
+        "tokens": 1344,
+        "unique_traces": 8,
+        "variance": 0.0033029513878819446
+      }
+    },
+    {
+      "draws": 4,
+      "family": "exposure",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.0,
+        "reward_values": {
+          "0.0": 4
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": true,
+        "tokens": 991,
+        "unique_traces": 4,
+        "variance": 0.0
+      },
+      "id": "train-exposure-319",
+      "profile": "wide",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.008984375,
+        "reward_values": {
+          "0.0": 3,
+          "0.0359375": 1
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": false,
+        "tokens": 991,
+        "unique_traces": 4,
+        "variance": 0.00024215698242187496
+      }
+    },
+    {
+      "draws": 8,
+      "family": "exposure",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.0,
+        "reward_values": {
+          "0.0": 8
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": true,
+        "tokens": 1927,
+        "unique_traces": 8,
+        "variance": 0.0
+      },
+      "id": "train-exposure-319",
+      "profile": "wide",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.0044921875,
+        "reward_values": {
+          "0.0": 7,
+          "0.0359375": 1
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": false,
+        "tokens": 1927,
+        "unique_traces": 8,
+        "variance": 0.00014125823974609373
+      }
+    },
+    {
+      "draws": 4,
+      "family": "hypothesis",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.03333333335,
+        "reward_values": {
+          "0.0": 2,
+          "0.0666666667": 2
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": false,
+        "tokens": 830,
+        "unique_traces": 4,
+        "variance": 0.0011111111122222223
+      },
+      "id": "train-hypothesis-314",
+      "profile": "wide",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.050520833325,
+        "reward_values": {
+          "0.0": 1,
+          "0.0220238095": 1,
+          "0.0886904762": 1,
+          "0.0913690476": 1
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": false,
+        "tokens": 830,
+        "unique_traces": 4,
+        "variance": 0.0016224833033491003
+      }
+    },
+    {
+      "draws": 8,
+      "family": "hypothesis",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.0354166666875,
+        "reward_values": {
+          "0.0": 3,
+          "0.0166666667": 1,
+          "0.0666666667": 4
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": false,
+        "tokens": 1759,
+        "unique_traces": 8,
+        "variance": 0.0010026041675520834
+      },
+      "id": "train-hypothesis-314",
+      "profile": "wide",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.05223214285,
+        "reward_values": {
+          "0.0": 2,
+          "0.0220238095": 1,
+          "0.0330357143": 1,
+          "0.0886904762": 2,
+          "0.0913690476": 1,
+          "0.094047619": 1
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": false,
+        "tokens": 1759,
+        "unique_traces": 8,
+        "variance": 0.0015845114083308533
+      }
+    },
+    {
+      "draws": 4,
+      "family": "lookahead",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.0,
+        "reward_values": {
+          "0.0": 4
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": true,
+        "tokens": 796,
+        "unique_traces": 4,
+        "variance": 0.0
+      },
+      "id": "train-lookahead-009",
+      "profile": "wide",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.0,
+        "reward_values": {
+          "0.0": 4
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": true,
+        "tokens": 796,
+        "unique_traces": 4,
+        "variance": 0.0
+      }
+    },
+    {
+      "draws": 8,
+      "family": "lookahead",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.0,
+        "reward_values": {
+          "0.0": 8
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": true,
+        "tokens": 1774,
+        "unique_traces": 8,
+        "variance": 0.0
+      },
+      "id": "train-lookahead-009",
+      "profile": "wide",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 7.44047625e-05,
+        "reward_values": {
+          "0.0": 7,
+          "0.0005952381": 1
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": false,
+        "tokens": 1774,
+        "unique_traces": 8,
+        "variance": 3.875248077876985e-08
+      }
+    },
+    {
+      "draws": 4,
+      "family": "options",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.004166666675,
+        "reward_values": {
+          "0.0": 3,
+          "0.0166666667": 1
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": false,
+        "tokens": 1093,
+        "unique_traces": 2,
+        "variance": 5.208333354166666e-05
+      },
+      "id": "train-options-142",
+      "profile": "wide",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.012023809525,
+        "reward_values": {
+          "0.0": 3,
+          "0.0480952381": 1
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": false,
+        "tokens": 1093,
+        "unique_traces": 2,
+        "variance": 0.0004337159864804422
+      }
+    },
+    {
+      "draws": 8,
+      "family": "options",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.0020833333375,
+        "reward_values": {
+          "0.0": 7,
+          "0.0166666667": 1
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": false,
+        "tokens": 2223,
+        "unique_traces": 3,
+        "variance": 3.0381944565972218e-05
+      },
+      "id": "train-options-142",
+      "profile": "wide",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.0060119047625,
+        "reward_values": {
+          "0.0": 7,
+          "0.0480952381": 1
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": false,
+        "tokens": 2223,
+        "unique_traces": 3,
+        "variance": 0.0002530009921135913
+      }
+    },
+    {
+      "draws": 4,
+      "family": "revision",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.0,
+        "reward_values": {
+          "0.0": 4
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": true,
+        "tokens": 543,
+        "unique_traces": 4,
+        "variance": 0.0
+      },
+      "id": "train-revision-357",
+      "profile": "wide",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.1015625,
+        "reward_values": {
+          "0.06875": 3,
+          "0.2": 1
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": false,
+        "tokens": 543,
+        "unique_traces": 4,
+        "variance": 0.00322998046875
+      }
+    },
+    {
+      "draws": 8,
+      "family": "revision",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.0187500000125,
+        "reward_values": {
+          "0.0": 5,
+          "0.0166666667": 1,
+          "0.0666666667": 2
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": false,
+        "tokens": 1097,
+        "unique_traces": 8,
+        "variance": 0.0007942708341145834
+      },
+      "id": "train-revision-357",
+      "profile": "wide",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.0890625000125,
+        "reward_values": {
+          "0.0260416667": 1,
+          "0.06875": 4,
+          "0.0760416667": 1,
+          "0.1354166667": 1,
+          "0.2": 1
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": false,
+        "tokens": 1097,
+        "unique_traces": 8,
+        "variance": 0.002530924478919271
+      }
+    },
+    {
+      "draws": 4,
+      "family": "sharpe",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.0,
+        "reward_values": {
+          "0.0": 4
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": true,
+        "tokens": 794,
+        "unique_traces": 4,
+        "variance": 0.0
+      },
+      "id": "train-sharpe-091",
+      "profile": "wide",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.0,
+        "reward_values": {
+          "0.0": 4
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": true,
+        "tokens": 794,
+        "unique_traces": 4,
+        "variance": 0.0
+      }
+    },
+    {
+      "draws": 8,
+      "family": "sharpe",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.0,
+        "reward_values": {
+          "0.0": 8
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": true,
+        "tokens": 1719,
+        "unique_traces": 8,
+        "variance": 0.0
+      },
+      "id": "train-sharpe-091",
+      "profile": "wide",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.0,
+        "reward_values": {
+          "0.0": 8
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": true,
+        "tokens": 1719,
+        "unique_traces": 8,
+        "variance": 0.0
+      }
+    },
+    {
+      "draws": 4,
+      "family": "volatility",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.03333333335,
+        "reward_values": {
+          "0.0": 2,
+          "0.0666666667": 2
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": false,
+        "tokens": 462,
+        "unique_traces": 4,
+        "variance": 0.0011111111122222223
+      },
+      "id": "train-volatility-044",
+      "profile": "wide",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.07333333335,
+        "reward_values": {
+          "0.0": 1,
+          "0.015": 1,
+          "0.0816666667": 1,
+          "0.1966666667": 1
+        },
+        "rollouts": 4,
+        "solved": 0,
+        "tied": false,
+        "tokens": 462,
+        "unique_traces": 4,
+        "variance": 0.006015277779972222
+      }
+    },
+    {
+      "draws": 8,
+      "family": "volatility",
+      "grade_only": {
+        "clipped": 0,
+        "mean_reward": 0.025000000012500002,
+        "reward_values": {
+          "0.0": 5,
+          "0.0666666667": 3
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": false,
+        "tokens": 989,
+        "unique_traces": 8,
+        "variance": 0.0010416666677083334
+      },
+      "id": "train-volatility-044",
+      "profile": "wide",
+      "semantic": {
+        "clipped": 0,
+        "mean_reward": 0.0693750000125,
+        "reward_values": {
+          "0.0": 1,
+          "0.015": 3,
+          "0.035": 1,
+          "0.0816666667": 1,
+          "0.1966666667": 2
+        },
+        "rollouts": 8,
+        "solved": 0,
+        "tied": false,
+        "tokens": 989,
+        "unique_traces": 8,
+        "variance": 0.005927734377223958
+      }
+    }
+  ],
+  "settings": {
+    "adapter_sha256": "e5966f6242b7d8a2460031af05c9b005c593f933143faf7615b9d539a99befc8",
+    "completion_budget": 640,
+    "dataset_sha256": "ab25281b6e468612ee73ef6e6fd218d910d745740fc28b791e8c3a83a743da9a",
+    "draws": 8,
+    "profiles": {
+      "default": {
+        "temperature": 0.7,
+        "top_k": 20,
+        "top_p": 0.8
+      },
+      "wide": {
+        "temperature": 1.05,
+        "top_k": 50,
+        "top_p": 0.97
+      }
+    },
+    "seed": 811,
+    "suite": "v2",
+    "task_ids": [
+      "train-audit-412",
+      "train-exposure-319",
+      "train-hypothesis-314",
+      "train-lookahead-009",
+      "train-options-142",
+      "train-revision-357",
+      "train-sharpe-091",
+      "train-volatility-044"
+    ]
+  },
+  "totals": {
+    "default": {
+      "4": {
+        "clipped": 0,
+        "grade_only_perfect_ties": 0,
+        "grade_only_ties": 4,
+        "grade_only_zero_ties": 4,
+        "groups": 8,
+        "rollouts": 32,
+        "semantic_perfect_ties": 0,
+        "semantic_ties": 3,
+        "semantic_zero_ties": 3,
+        "solved": 0,
+        "tokens": 6524,
+        "unique_traces": 30
+      },
+      "8": {
+        "clipped": 0,
+        "grade_only_perfect_ties": 0,
+        "grade_only_ties": 4,
+        "grade_only_zero_ties": 4,
+        "groups": 8,
+        "rollouts": 64,
+        "semantic_perfect_ties": 0,
+        "semantic_ties": 3,
+        "semantic_zero_ties": 3,
+        "solved": 1,
+        "tokens": 12967,
+        "unique_traces": 58
+      }
+    },
+    "wide": {
+      "4": {
+        "clipped": 0,
+        "grade_only_perfect_ties": 0,
+        "grade_only_ties": 4,
+        "grade_only_zero_ties": 4,
+        "groups": 8,
+        "rollouts": 32,
+        "semantic_perfect_ties": 0,
+        "semantic_ties": 2,
+        "semantic_zero_ties": 2,
+        "solved": 0,
+        "tokens": 6179,
+        "unique_traces": 30
+      },
+      "8": {
+        "clipped": 0,
+        "grade_only_perfect_ties": 0,
+        "grade_only_ties": 3,
+        "grade_only_zero_ties": 3,
+        "groups": 8,
+        "rollouts": 64,
+        "semantic_perfect_ties": 0,
+        "semantic_ties": 1,
+        "semantic_zero_ties": 1,
+        "solved": 0,
+        "tokens": 12832,
+        "unique_traces": 59
+      }
+    }
+  }
+}
