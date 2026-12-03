@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from quantlab.agent import BackendError, Generation
 from quantlab.dataset import Benchmark
-from quantlab.evaluation import evaluate, summarize
+from quantlab.evaluation import evaluate, few_shot_examples, shots_for, summarize
 from quantlab.serving import create_app
 from quantlab.smoke import offline_example
 
@@ -72,6 +72,14 @@ def test_evaluation_restarts_from_completed_trials_and_summarizes(tmp_path):
 
 def test_offline_example():
     assert offline_example()["solved"]
+
+
+def test_few_shot_examples_cannot_repeat_the_current_task():
+    benchmark = Benchmark()
+    task = next(row for row in benchmark.tasks("train") if row.id == "train-volatility-011")
+    shots = shots_for(task, few_shot_examples(benchmark))
+    assert len(shots) == 4
+    assert all(message["content"] != task.prompt for message in shots)
 
 
 def test_mcp_registers_only_stateless_tools():

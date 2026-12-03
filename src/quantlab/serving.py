@@ -9,7 +9,7 @@ from pydantic import Field
 
 from .agent import Attempt, Backend, BackendError, run_agent
 from .dataset import SPLITS, Benchmark
-from .evaluation import few_shot_examples
+from .evaluation import few_shot_examples, shots_for
 from .grading import Grade, grade_answer
 from .schema import Answer, Contract, Task, TaskId
 
@@ -62,7 +62,7 @@ def create_app(
                 backend,
                 task,
                 tools_enabled=request.mode == "tools",
-                shots=shots[task.family] if request.mode == "few" else (),
+                shots=shots_for(task, shots) if request.mode == "few" else (),
                 seed=request.seed,
             )
         except BackendError as error:

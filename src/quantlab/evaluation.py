@@ -22,10 +22,10 @@ from .agent import (
     Message,
     run_agent,
 )
-from .backends import MODEL_ID, MODEL_REVISION, TEMPERATURE, TOP_K, TOP_P
+from .backends import MODEL_ID, MODEL_REVISION, MODEL_SHA256, TEMPERATURE, TOP_K, TOP_P
 from .dataset import Benchmark, write_json
 from .grading import Grade, grade_answer
-from .schema import Answer, Contract, Family, Split, TaskRow
+from .schema import Answer, Contract, Family, Split, Task, TaskRow
 from .tools import SUBMIT, tool_schemas
 
 
@@ -75,19 +75,26 @@ def select_tasks(tasks: Sequence[TaskRow], per_family: int | None) -> list[TaskR
     return result
 
 
-def few_shot_examples(benchmark: Benchmark) -> dict[str, list[Message]]:
+def few_shot_examples(benchmark: Benchmark) -> dict[str, dict[str, list[Message]]]:
     gold = benchmark.references("train")
-    shots: dict[str, list[Message]] = defaultdict(list)
+    shots: dict[str, dict[str, list[Message]]] = defaultdict(dict)
     for row in benchmark.tasks("train"):
-        if row.id.endswith(("-011", "-037")):
+        if row.id.endswith(("-011", "-037", "-059")):
             answer = Answer(answers=gold[row.id].answers)
-            shots[row.family].extend(
-                [
-                    {"role": "user", "content": row.prompt},
-                    {"role": "assistant", "content": answer.model_dump_json()},
-                ]
-            )
+            shots[row.family][row.id] = [
+                {"role": "user", "content": row.prompt},
+                {"role": "assistant", "content": answer.model_dump_json()},
+            ]
     return dict(shots)
+
+
+def shots_for(task: Task, examples: dict[str, dict[str, list[Message]]]) -> list[Message]:
+    others = [
+        messages
+        for task_id, messages in examples.get(task.family, {}).items()
+        if task_id != task.id
+    ]
+    return [message for example in others[:2] for message in example]
 
 
 def _protocol_fingerprint() -> str:
@@ -120,6 +127,7 @@ def evaluate(
         "protocol_sha256": _protocol_fingerprint(),
         "base_model": MODEL_ID,
         "revision": MODEL_REVISION,
+        "base_weights_sha256": MODEL_SHA256,
         "backend": backend_info,
         "platform": platform.platform(),
         "seed": seed,
@@ -151,7 +159,7 @@ def evaluate(
                     backend,
                     row.public(),
                     tools_enabled=condition.tools,
-                    shots=shots.get(row.family, ()),
+                    shots=shots_for(row, shots),
                     seed=seed,
                 )
                 trial = Trial(
