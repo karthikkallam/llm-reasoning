@@ -65,3 +65,32 @@ Run `uv sync --locked --extra training` to enable model fitting or dataset packa
 ```sh
 uv run --no-sync python scripts/package_v3_dataset.py --output /tmp/llm-reasoning-v3-dataset
 ```
+
+### Repeat the larger supervised fit
+
+Download the pinned model once. The loader checks both weight shards against their recorded SHA-256 values. CUDA training used PyTorch 2.15.0 with bf16.
+
+```sh
+uv run --no-sync hf download Qwen/Qwen3-1.7B \
+  --revision 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e --local-dir models/qwen3-1.7b
+HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1 uv run --no-sync python -m llm_reasoning.study.train \
+  --benchmark data/v3 --model 1.7b --model-path models/qwen3-1.7b --device cuda \
+  --output runs/v3/sft-tools-1536-42 --examples-per-family 192 --trajectory tools \
+  --lora-profile all-linear --seed 42 --batch 1 --accumulation 4 --save-steps 64 \
+  --learning-rate 0.0001 --no-wandb
+```
+
+For an interrupted run, add `--resume` with the saved checkpoint directory and keep the original arguments. To compare a saved adapter on the checkpoint selection panel, use its path with the same decoding settings as the original CUDA run.
+
+```sh
+uv run --no-sync python -m llm_reasoning.study.evaluate \
+  --suite v3 --model 1.7b --model-path models/qwen3-1.7b --device cuda \
+  --adapter runs/v3/sft-tools-1536-42/adapter --split validation \
+  --panel configs/v3/validation-panel.json --seed 42 --tokens 640 --condition tools \
+  --output runs/v3/validation/cuda-sft-384-42
+uv run --no-sync python -m llm_reasoning.study.analyze \
+  --manifest configs/v3/validation-analysis.json --output /tmp/llm-reasoning-v3-validation.json
+cmp results/v3/validation-summary.json /tmp/llm-reasoning-v3-validation.json
+```
+
+The first command writes new trial files under `runs/`. The second command regrades the original archives described by the validation manifest. [Pinned training configuration](../../results/v3/sft-tools-1536-42/configuration.json)

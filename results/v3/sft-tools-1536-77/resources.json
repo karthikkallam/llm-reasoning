@@ -1,0 +1,9 @@
+{
+  "device": "NVIDIA GeForce RTX 4090",
+  "elapsed_seconds": 523.167,
+  "estimated_fit_usd": 0.129339,
+  "hourly_usd": 0.89,
+  "optimizer_seconds": 507.1863,
+  "peak_sampled_vram_mib": 4940,
+  "sample_interval_seconds": 1
+}
