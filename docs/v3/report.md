@@ -52,6 +52,16 @@ Against upstream on the same CUDA panel, step 384 gained 84 exact solutions and 
 
 The second training seed reached 91/128 exact and 323/384 correct fields with the same 1,536 cases and settings. Compared with the selected seed, it gained zero tasks and lost four. The exact matched-pair p-value was 0.125. This measures repeatability on the selection panel for two training seeds. [Replication training receipt](../../results/v3/sft-tools-1536-77), [Matched validation](../../results/v3/validation-summary.json)
 
+## A common prompt for both model sizes
+
+The 32-case prompt comparison used the same settings across the three checkpoints and either included or omitted one verified demonstration from the task's family. The demonstration came from training. It raised the combined score from 30 to 41 exact solutions across the 96 checkpoint–task pairs. The predeclared aggregate rule selected this condition for every model in the final comparison. [Prompt selection](../../configs/v3/prompt-selection.json), [Raw traces and comparisons](../../results/v3/prompt-summary.json)
+
+| Checkpoint | Tools | Tools with a demonstration |
+| --- | ---: | ---: |
+| Upstream 1.7B | 3/32 | 8/32 |
+| Selected 1.7B SFT | 25/32 | 22/32 |
+| Upstream 4B | 2/32 | 11/32 |
+
 ## Reproduce the pilot analysis
 
 ```sh

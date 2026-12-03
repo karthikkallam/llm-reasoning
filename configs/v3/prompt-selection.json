@@ -1,0 +1,47 @@
+{
+  "adapter_sha256": "b433100f54ed47bf69ff38816da4b64262939b81cc2f59ce932d4b01310c399b",
+  "choices": [
+    {
+      "condition": "tools",
+      "exact": 30,
+      "fields": 111,
+      "median_seconds": 4.220331626012921,
+      "scores": {
+        "selected-17b": {
+          "exact": 25,
+          "fields": 85
+        },
+        "upstream-17b": {
+          "exact": 3,
+          "fields": 9
+        },
+        "upstream-4b": {
+          "exact": 2,
+          "fields": 17
+        }
+      }
+    },
+    {
+      "condition": "tool_shot",
+      "exact": 41,
+      "fields": 169,
+      "median_seconds": 4.319009516038932,
+      "scores": {
+        "selected-17b": {
+          "exact": 22,
+          "fields": 75
+        },
+        "upstream-17b": {
+          "exact": 8,
+          "fields": 42
+        },
+        "upstream-4b": {
+          "exact": 11,
+          "fields": 52
+        }
+      }
+    }
+  ],
+  "condition": "tool_shot",
+  "verified_trials": 192
+}

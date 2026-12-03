@@ -1,0 +1,15 @@
+{
+  "runs": {
+    "upstream17_tools": "results/v3/prompt-validation/upstream-17b/tools",
+    "upstream17_demo": "results/v3/prompt-validation/upstream-17b/tool_shot",
+    "selected17_tools": "results/v3/prompt-validation/selected-17b/tools",
+    "selected17_demo": "results/v3/prompt-validation/selected-17b/tool_shot",
+    "upstream4_tools": "results/v3/prompt-validation/upstream-4b/tools",
+    "upstream4_demo": "results/v3/prompt-validation/upstream-4b/tool_shot"
+  },
+  "comparisons": [
+    { "after": "upstream17_demo", "before": "upstream17_tools" },
+    { "after": "selected17_demo", "before": "selected17_tools" },
+    { "after": "upstream4_demo", "before": "upstream4_tools" }
+  ]
+}

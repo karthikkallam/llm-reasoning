@@ -1,0 +1,69 @@
+{
+  "adapter_sha256": "b433100f54ed47bf69ff38816da4b64262939b81cc2f59ce932d4b01310c399b",
+  "checkpoint": {
+    "files": {
+      "model-00001-of-00002.safetensors": "169ad53ec313c3a34b06c0809216e4fc072cce444a5d4ff2b59690d064130ed5",
+      "model-00002-of-00002.safetensors": "912becff8d60672aa8628ef08c05898d9adf17c2ad4ae3caf99b065622fdeff9"
+    },
+    "model": "Qwen/Qwen3-1.7B",
+    "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e"
+  },
+  "condition": {
+    "constrained": false,
+    "observations": false,
+    "shots": true,
+    "strong": true,
+    "thinking": false,
+    "tools": true
+  },
+  "dataset_sha256": "ce60c386c94d2d1148a4edd1ab41ff63e9592c08687bebb8570a9fad7f796193",
+  "device": "cuda",
+  "dtype": "torch.bfloat16",
+  "parameters": 1738007552,
+  "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.39",
+  "precision": "torch.bfloat16",
+  "sampling": {
+    "temperature": 0.7,
+    "top_k": 20,
+    "top_p": 0.8
+  },
+  "seed": 42,
+  "split": "validation",
+  "suite": "v3",
+  "system": "You are checking a quantitative research result. Use the conventions in this question. Check the frequency, units, sign, and whether an input is available at the time it is used. Keep full precision through intermediate calculations. Compare the final numbers with the specified threshold or rule before answering. Return exactly one JSON object with an \"answers\" object containing only the exact requested keys and correctly typed values. If a calculator applies, use it with every required argument. Match time scales and units; do not use a default that conflicts with the question. Use intermediate results to build later calls when needed. Check each tool result and use error feedback to correct inputs.",
+  "task_ids": [
+    "validation-audit-017",
+    "validation-audit-019",
+    "validation-audit-026",
+    "validation-audit-041",
+    "validation-exposure-008",
+    "validation-exposure-009",
+    "validation-exposure-031",
+    "validation-exposure-047",
+    "validation-hypothesis-005",
+    "validation-hypothesis-018",
+    "validation-hypothesis-022",
+    "validation-hypothesis-031",
+    "validation-lookahead-008",
+    "validation-lookahead-010",
+    "validation-lookahead-027",
+    "validation-lookahead-037",
+    "validation-options-004",
+    "validation-options-023",
+    "validation-options-035",
+    "validation-options-043",
+    "validation-revision-002",
+    "validation-revision-034",
+    "validation-revision-041",
+    "validation-revision-042",
+    "validation-sharpe-002",
+    "validation-sharpe-003",
+    "validation-sharpe-029",
+    "validation-sharpe-049",
+    "validation-volatility-001",
+    "validation-volatility-013",
+    "validation-volatility-019",
+    "validation-volatility-021"
+  ],
+  "token_budget": 640
+}
