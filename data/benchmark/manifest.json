@@ -1,0 +1,55 @@
+{
+  "files": {
+    "demonstrations/train.jsonl": "7f72431c53ca2b9b2a3f4fcd0353cf9dd2c394ed84e84a6fd466cd2d86fdbac3",
+    "demonstrations/validation.jsonl": "c8281bece3c7bc29bed18d1a6c94d7a707ebfde3579ee0eb40626db96c715c57",
+    "references/test.jsonl": "6185d3ec24b1d90d5a221b18386ca7b806aa2144b50cc23b121b75c1305f2a25",
+    "references/train.jsonl": "f95d1926d632cb45acccc9c041189f63104c5b5f9ea088e6fe7bd8bd32324f4b",
+    "references/validation.jsonl": "7f34f685750a5d5a0b124c5e1125fc337e87e08ccf45c608895053677a87cbf4",
+    "test.jsonl": "924eefa550fe31734fd6664dab8ca957024367b817200971544407a3eef52180",
+    "train.jsonl": "baa56c2622d3021489835094f0f66217cd0769bea07f5be770f5b318c032c91b",
+    "validation.jsonl": "33814091267a0484fe5460afa26a7cfe627c6df980eaadc0fb5e28c897f9c942"
+  },
+  "seed": 20261202,
+  "splits": {
+    "test": {
+      "groups": {
+        "audit": "multiple_testing_audit",
+        "exposure": "mixed_contracts",
+        "hypothesis": "unequal_size_and_variance",
+        "lookahead": "rolling_window_audit",
+        "options": "dividend_put",
+        "revision": "contract_multiplier_feedback",
+        "sharpe": "weekly_nonzero_cash",
+        "volatility": "weekly_closes"
+      },
+      "tasks": 160
+    },
+    "train": {
+      "groups": {
+        "audit": "dispersion_audit",
+        "exposure": "cash_equity",
+        "hypothesis": "balanced_samples",
+        "lookahead": "shift_audit",
+        "options": "near_money_call",
+        "revision": "price_domain_feedback",
+        "sharpe": "daily_zero_cash",
+        "volatility": "daily_closes"
+      },
+      "tasks": 800
+    },
+    "validation": {
+      "groups": {
+        "audit": "scaling_audit",
+        "exposure": "short_equity",
+        "hypothesis": "small_samples",
+        "lookahead": "same_period_audit",
+        "options": "short_dated_call",
+        "revision": "frequency_feedback",
+        "sharpe": "intraday_flat_cash",
+        "volatility": "hourly_closes"
+      },
+      "tasks": 80
+    }
+  },
+  "version": 1
+}
