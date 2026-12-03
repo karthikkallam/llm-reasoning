@@ -24,6 +24,7 @@ dependencies = [
 training = [
     "datasets>=4.7,<5",
     "jmespath>=1,<2",
+    "lm-format-enforcer==0.11.3",
     "peft>=0.17,<1",
     "torch>=2.6,<3",
     "transformers>=5.2,<6",

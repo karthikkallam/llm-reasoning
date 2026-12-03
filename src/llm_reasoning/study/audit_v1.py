@@ -11,7 +11,8 @@ import numpy as np
 
 from ..dataset import Benchmark, write_json
 from ..evaluation import CONDITIONS
-from ..generate import GENERATORS, json_line
+from ..generate import GENERATORS, PER_FAMILY, json_line
+from ..schema import Split
 from ..tools import Invocation
 from .trace import (
     ExpectedCall,
@@ -22,16 +23,17 @@ from .trace import (
 )
 
 
-def _plans(benchmark: Benchmark) -> dict[str, list[ExpectedCall]]:
-    rows = {row.id: row for row in benchmark.tasks("test")}
+def v1_plans(benchmark: Benchmark, split: Split) -> dict[str, list[ExpectedCall]]:
+    rows = {row.id: row for row in benchmark.tasks(split)}
+    variant = tuple(PER_FAMILY).index(split)
     plans = {}
     for family_index, (family, generate) in enumerate(GENERATORS.items()):
         rng = np.random.default_rng(
-            np.random.SeedSequence([benchmark.manifest.seed, 2, family_index])
+            np.random.SeedSequence([benchmark.manifest.seed, variant, family_index])
         )
-        for index in range(20):
-            row = rows[f"test-{family}-{index:03d}"]
-            problem = generate(rng, 2, index)
+        for index in range(PER_FAMILY[split]):
+            row = rows[f"{split}-{family}-{index:03d}"]
+            problem = generate(rng, variant, index)
             fingerprint = hashlib.sha256(
                 json_line({"family": family, "inputs": problem.facts}).encode()
             ).hexdigest()
@@ -76,7 +78,7 @@ def audit(
 ) -> dict:
     rows = {row.id: row for row in benchmark.tasks("test")}
     references = benchmark.references("test")
-    plans = _plans(benchmark)
+    plans = v1_plans(benchmark, "test")
     conditions = {}
     for name, condition in CONDITIONS.items():
         totals: Counter = Counter()
