@@ -5,7 +5,7 @@ These 800 fresh cases use the eight V2 workflow families. Each family has 50 fam
 Training and validation still use the V2 data. The 512-task main panel was sampled before model selection, with 32 tasks per family and regime. All 800 cases are available for reproduction. The task rows are model-facing. The references and procedures are grading artifacts. [Panel](../../configs/v3/test-panel.json), [Experiment protocol](../../docs/v3/protocol.md)
 
 ```sh
-uv run --no-sync python -m llm_reasoning.study.benchmark verify --root data/v3
+uv run --no-sync llm-reasoning verify --data data/v3
 uv run --no-sync python -m llm_reasoning.study.benchmark freeze-holdout --root /tmp/llm-reasoning-v3
 ```
 

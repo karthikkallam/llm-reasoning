@@ -1,0 +1,74 @@
+{
+  "hardware-1.7b-pilot": {
+    "regraded": 8,
+    "solved": 0,
+    "source": "results/v3/validation/hardware-17b/tools",
+    "workflow_counts": {
+      "available_dependencies": 6,
+      "available_observation_fields": 10,
+      "correct_observation_fields": 4,
+      "correct_source_handoffs": 5,
+      "expected_dependencies": 8,
+      "expected_observation_fields": 18,
+      "observable_dependencies": 5,
+      "observation_consistent_fields": 5,
+      "observation_handoffs": 5,
+      "ordered_dependencies": 6,
+      "submitted_observation_fields": 7
+    }
+  },
+  "upstream-1.7b-demonstration": {
+    "regraded": 32,
+    "solved": 9,
+    "source": "results/v2/validation/qwen17b/tool_shot",
+    "workflow_counts": {
+      "available_dependencies": 30,
+      "available_observation_fields": 66,
+      "correct_observation_fields": 37,
+      "correct_source_handoffs": 22,
+      "expected_dependencies": 32,
+      "expected_observation_fields": 72,
+      "observable_dependencies": 25,
+      "observation_consistent_fields": 64,
+      "observation_handoffs": 25,
+      "ordered_dependencies": 30,
+      "submitted_observation_fields": 66
+    }
+  },
+  "v2-grpo": {
+    "regraded": 32,
+    "solved": 2,
+    "source": "results/v2/validation/grpo-kl-42/tools",
+    "workflow_counts": {
+      "available_dependencies": 23,
+      "available_observation_fields": 45,
+      "correct_observation_fields": 14,
+      "correct_source_handoffs": 13,
+      "expected_dependencies": 32,
+      "expected_observation_fields": 72,
+      "observable_dependencies": 20,
+      "observation_consistent_fields": 26,
+      "observation_handoffs": 20,
+      "ordered_dependencies": 20,
+      "submitted_observation_fields": 36
+    }
+  },
+  "v2-sft": {
+    "regraded": 32,
+    "solved": 2,
+    "source": "results/v2/validation/sft-main-42/tools",
+    "workflow_counts": {
+      "available_dependencies": 19,
+      "available_observation_fields": 42,
+      "correct_observation_fields": 13,
+      "correct_source_handoffs": 12,
+      "expected_dependencies": 32,
+      "expected_observation_fields": 72,
+      "observable_dependencies": 17,
+      "observation_consistent_fields": 22,
+      "observation_handoffs": 17,
+      "ordered_dependencies": 17,
+      "submitted_observation_fields": 36
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "base_dtype": "float32",
+  "cpu": "Intel Xeon 6975P-C",
+  "matching_adapter_sha256": "2891972490a0093e2d874a5e0aec9e46eefeaf432404889ede2ea6be3daeb0e7",
+  "max_rss_bytes": [
+    13005762560,
+    12976132096
+  ],
+  "preserved_first_optimizer_log": true,
+  "resume_checkpoint": 1,
+  "workflow": "https://github.com/karthikkallam/llm-reasoning/actions/runs/47192700617"
+}

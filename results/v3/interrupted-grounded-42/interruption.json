@@ -1,0 +1,34 @@
+{
+  "checkpoint_saved": false,
+  "completed_updates": 3,
+  "history": [
+    {
+      "entropy": "0.06825",
+      "epoch": "0.01562",
+      "grad_norm": "26.76",
+      "learning_rate": "0.0001",
+      "loss": "1.288",
+      "mean_token_accuracy": "0.8529",
+      "num_tokens": "2333"
+    },
+    {
+      "entropy": "0.1592",
+      "epoch": "0.03125",
+      "grad_norm": "6.118",
+      "learning_rate": "9.844e-05",
+      "loss": "1.06",
+      "mean_token_accuracy": "0.8705",
+      "num_tokens": "4946"
+    },
+    {
+      "entropy": "0.13",
+      "epoch": "0.04688",
+      "grad_norm": "26.74",
+      "learning_rate": "9.688e-05",
+      "loss": "2.175",
+      "mean_token_accuracy": "0.8",
+      "num_tokens": "7203"
+    }
+  ],
+  "reason": "Mac was discharging at 10 percent battery."
+}

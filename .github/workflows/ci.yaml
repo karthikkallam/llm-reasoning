@@ -28,6 +28,7 @@ jobs:
       - run: uv run --no-sync llm-reasoning verify
       - run: uv run --no-sync llm-reasoning smoke
       - run: uv run --no-sync python -m llm_reasoning.study.benchmark verify
+      - run: uv run --no-sync llm-reasoning verify --data data/v3
 
   containers:
     runs-on: ubuntu-24.04

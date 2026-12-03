@@ -135,7 +135,7 @@ def _evaluate(args: argparse.Namespace) -> dict:
 
 def _benchmark_at(path: Path):
     manifest = json.loads((path / "manifest.json").read_text())
-    if manifest["version"] == 2:
+    if manifest["version"] in {2, 3}:
         from .study.benchmark import StudyBenchmark
 
         return StudyBenchmark(path)
