@@ -19,7 +19,9 @@ def invalid_calls(events: Sequence[Invocation]) -> int:
     )
 
 
-def reward(grade: Grade, invalid: int, semantic: dict | None = None) -> float:
+def reward(
+    grade: Grade, invalid: int, semantic: dict | None = None, workflow: dict | None = None
+) -> float:
     shape = 0.0
     if not grade.success and semantic and semantic["expected_steps"]:
         step_credit = semantic["correct_steps"] / semantic["expected_steps"]
@@ -27,7 +29,17 @@ def reward(grade: Grade, invalid: int, semantic: dict | None = None) -> float:
         if semantic["expected_units"]:
             units = semantic["correct_units"] / semantic["expected_units"]
             argument_credit = 0.75 * argument_credit + 0.25 * units
-        shape = 0.2 * (0.5 * step_credit + 0.5 * argument_credit)
+        credit = 0.5 * step_credit + 0.5 * argument_credit
+        if workflow is not None:
+            components = [
+                credit,
+                workflow["correct_observation_fields"] / workflow["expected_observation_fields"],
+            ]
+            dependencies = workflow["expected_dependencies"]
+            if dependencies:
+                components.append(workflow["correct_source_handoffs"] / dependencies)
+            credit = statistics.mean(components)
+        shape = 0.2 * credit
     result = 0.8 * grade.success + 0.2 * grade.field_accuracy + shape - 0.05 * invalid
     return round(max(0.0, min(1.0, result)), 10)
 

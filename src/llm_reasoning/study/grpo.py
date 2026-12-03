@@ -12,15 +12,24 @@ import numpy as np
 
 from ..agent import messages_for
 from ..backends import load_tokenizer
-from ..grading import grade_answer, grade_text
+from ..grading import grade_answer, parse_answer
 from ..training import TrainingRun, _setup
 from .benchmark import ROOT, StudyBenchmark
 from .environment import StudyEnvironment
 from .evaluate import CONDITIONS, plan_from_events
+from .models import CHECKPOINTS, checkpoint_dir
 from .probe import SETTINGS
 from .rewards import invalid_calls, reward
 from .trace import call_metrics
-from .train import _load_policy, _run_settings, _save_result, training_by_id, training_rows
+from .train import (
+    _load_policy,
+    _run_settings,
+    _save_result,
+    pin_adapter,
+    training_by_id,
+    training_rows,
+)
+from .workflow import rollout_call_turns, workflow_metrics
 
 
 @dataclass(frozen=True)
@@ -35,6 +44,7 @@ class GRPOSettings:
     sampling: str = "default"
     curriculum: bool = False
     semantic: bool = False
+    workflow_reward: bool = False
 
 
 def ordered_tasks(benchmark: StudyBenchmark, procedures: dict, settings: GRPOSettings):
@@ -56,6 +66,7 @@ def train(
     initializer: Path,
     *,
     task_ids: list[str] | None = None,
+    model_size: str = "0.6b",
 ) -> dict:
     import torch
     from datasets import Dataset
@@ -72,17 +83,22 @@ def train(
             rows.sort(key=lambda row: len(procedures[row.id].events))
     task_ids = [row.id for row in rows]
     sampling = SETTINGS[settings.sampling]
+    options = {**asdict(settings), "sampling_options": asdict(sampling)}
+    if not settings.workflow_reward:
+        del options["workflow_reward"]
     metadata = _run_settings(
         run,
         "grpo",
-        {**asdict(settings), "sampling_options": asdict(sampling)},
+        options,
         benchmark,
         initializer,
         task_ids,
+        model_size=model_size,
     )
     set_seed(settings.seed)
-    tokenizer = load_tokenizer(run.model_path)
-    policy = _load_policy(run.model_path, device, initializer)
+    path = run.model_path if model_size == "0.6b" else checkpoint_dir(model_size, run.model_path)
+    tokenizer = load_tokenizer(path)
+    policy = _load_policy(path, device, initializer, False, model_size)
     tasks = {row.id: row.public() for row in rows}
     refs = benchmark.references("train")
     procedures = {task_id: procedures[task_id] for task_id in tasks}
@@ -107,16 +123,19 @@ def train(
             episode = environment.episode
             task_id = episode.task.id
             tasks_in_batch.append(task_id)
-            if episode.submission is not None:
-                grade = grade_answer(episode.task, refs[task_id], episode.submission)
-            else:
+            answer = episode.submission
+            if answer is None:
                 final = completion[-1] if completion else {}
                 text = (
                     final.get("content")
                     if final.get("role") == "assistant" and not final.get("tool_calls")
                     else ""
                 )
-                grade = grade_text(episode.task, refs[task_id], text or "")
+                try:
+                    answer = parse_answer(text or "")
+                except (ValueError, RecursionError):
+                    pass
+            grade = grade_answer(episode.task, refs[task_id], answer)
             invalid = invalid_calls(episode.invocations) + sum(
                 message.get("role") == "tool"
                 and str(message.get("content", "")).startswith("{'error':")
@@ -125,18 +144,31 @@ def train(
             semantic = call_metrics(plans[task_id], episode.invocations)
             grade_only = reward(grade, invalid)
             shaped = reward(grade, invalid, semantic)
-            values.append(shaped if settings.semantic else grade_only)
-            traces.append(
-                {
-                    "id": task_id,
-                    "completion": completion,
-                    "invocations": [event.model_dump(mode="json") for event in episode.invocations],
-                    "grade": grade.model_dump(mode="json"),
-                    "semantic": semantic,
-                    "reward_grade": grade_only,
-                    "reward_semantic": shaped,
-                }
-            )
+            trace = {
+                "id": task_id,
+                "completion": completion,
+                "invocations": [event.model_dump(mode="json") for event in episode.invocations],
+                "grade": grade.model_dump(mode="json"),
+                "semantic": semantic,
+                "reward_grade": grade_only,
+                "reward_semantic": shaped,
+            }
+            if settings.workflow_reward:
+                workflow = workflow_metrics(
+                    tasks[task_id].family,
+                    episode.task,
+                    refs[task_id],
+                    procedures[task_id],
+                    episode.invocations,
+                    answer,
+                    call_turns=rollout_call_turns(completion, episode.invocations),
+                )
+                value = reward(grade, invalid, semantic, workflow)
+                trace.update(workflow=workflow, reward_workflow=value)
+            else:
+                value = shaped if settings.semantic else grade_only
+            values.append(value)
+            traces.append(trace)
         if len(set(tasks_in_batch)) != 1 or len(tasks_in_batch) != settings.rollouts:
             raise RuntimeError("Expected one complete group of rollouts from the same task.")
         line = {
@@ -197,6 +229,7 @@ def train(
                     raise RuntimeError(
                         "KL reference differs from the frozen supervised initialization."
                     )
+    pin_adapter(trainer.model, metadata)
     start = time.perf_counter()
     trainer.train(resume_from_checkpoint=str(run.resume) if run.resume else None)
     return _save_result(
@@ -213,6 +246,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--benchmark", type=Path, default=ROOT)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--model", choices=CHECKPOINTS, default="0.6b")
     parser.add_argument("--model-path", type=Path)
     parser.add_argument("--initializer", type=Path, required=True)
     parser.add_argument("--resume", type=Path)
@@ -230,6 +264,7 @@ def main() -> None:
     parser.add_argument("--sampling", choices=SETTINGS, default="default")
     parser.add_argument("--curriculum", action="store_true")
     parser.add_argument("--semantic", action="store_true")
+    parser.add_argument("--workflow-reward", action="store_true")
     args = parser.parse_args()
     if not (
         args.steps > 0 and args.save_steps > 0 and args.completion_tokens > 0 and args.beta >= 0
@@ -249,6 +284,7 @@ def main() -> None:
         sampling=args.sampling,
         curriculum=args.curriculum,
         semantic=args.semantic,
+        workflow_reward=args.workflow_reward,
     )
     result = train(
         StudyBenchmark(args.benchmark),
@@ -256,6 +292,7 @@ def main() -> None:
         settings,
         args.initializer,
         task_ids=json.loads(args.task_list.read_text())["task_ids"] if args.task_list else None,
+        model_size=args.model,
     )
     print(f"{result['optimizer_steps']} steps, adapter SHA-256 {result['adapter_sha256']}")
 

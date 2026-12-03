@@ -17,10 +17,11 @@ from ..grading import submission_matches_task
 from ..schema import Split
 from ..tools import SUBMIT, Invocation
 from .audit_v1 import v1_plans
-from .benchmark import StudyBenchmark
+from .benchmark import HOLDOUT_ROOT, ROOT, StudyBenchmark, _same_observation
 from .evaluate import feed_recovery, plan_from_events
 from .models import answer_text
 from .trace import answer_from_trace, call_metrics, independently_grade
+from .workflow import workflow_metrics
 
 
 def load_run(path: Path) -> tuple[dict, list[dict]]:
@@ -39,7 +40,10 @@ def load_run(path: Path) -> tuple[dict, list[dict]]:
 
 
 def regrade(settings: dict, trials: Sequence[dict]) -> int:
-    benchmark = Benchmark() if settings["suite"] == "v1" else StudyBenchmark()
+    suite = settings["suite"]
+    benchmark = (
+        Benchmark() if suite == "v1" else StudyBenchmark(HOLDOUT_ROOT if suite == "v3" else ROOT)
+    )
     if benchmark.fingerprint != settings["dataset_sha256"]:
         raise ValueError("Trace metadata does not match the frozen corpus.")
     split: Split = settings["split"]
@@ -81,6 +85,31 @@ def regrade(settings: dict, trials: Sequence[dict]) -> int:
         recovery = feed_recovery(events) if procedure and procedure.feed is not None else None
         if recovery != trial.get("feed_recovery"):
             raise ValueError(f"Saved feed recovery disagrees with trace for {task.id}.")
+        if suite == "v3" and tools:
+            episode = procedure.episode(task.public())
+            calls = {
+                call["id"]: (turn, call)
+                for turn, item in enumerate(turns)
+                for call in item["calls"]
+            }
+            for event in events:
+                if event.call.model_dump() != calls[event.call.id][1]:
+                    raise ValueError(f"Invocation differs from the model's call for {task.id}.")
+                if not _same_observation(
+                    episode.invoke(event.call).model_dump(), event.observation.model_dump()
+                ):
+                    raise ValueError(f"Replayed observation disagrees for {task.id}.")
+            workflow = workflow_metrics(
+                task.family,
+                task,
+                references[task.id],
+                procedure,
+                events,
+                answer,
+                call_turns={key: turn for key, (turn, _) in calls.items()},
+            )
+            if workflow != trial.get("workflow"):
+                raise ValueError(f"Saved workflow metrics disagree with trace for {task.id}.")
         count += 1
     return count
 
@@ -90,6 +119,7 @@ def metrics(trials: Sequence[dict]) -> dict:
     totals: Counter = Counter()
     correct_inputs = []
     feed = Counter()
+    workflow = Counter()
     for trial in finished:
         semantic = trial["semantic"]
         if semantic is not None:
@@ -116,8 +146,10 @@ def metrics(trials: Sequence[dict]) -> dict:
         if trial.get("feed_recovery") is not None:
             feed.update(trial["feed_recovery"])
             feed["eligible"] += 1
+        if trial.get("workflow") is not None:
+            workflow.update(trial["workflow"])
 
-    return {
+    summary = {
         "tasks": len(trials),
         "completed": len(finished),
         "solved": sum(trial["grade"]["success"] for trial in finished),
@@ -148,6 +180,9 @@ def metrics(trials: Sequence[dict]) -> dict:
         ),
         "feed_recovery": dict(feed),
     }
+    if workflow:
+        summary["workflow_counts"] = dict(workflow)
+    return summary
 
 
 def _success(trial: dict) -> int:

@@ -13,7 +13,7 @@ from .audit_v1 import v1_plans
 from .benchmark import StudyBenchmark
 from .calculators import STUDY_SCHEMAS
 from .evaluate import CONDITIONS, StudyCase, plan_from_events, run_case
-from .models import DEFAULT_SAMPLING, Sampling, StudyBackend
+from .models import CHECKPOINTS, DEFAULT_SAMPLING, Sampling, StudyBackend
 from .rewards import group_stats, invalid_calls, reward
 from .train import training_rows
 
@@ -46,6 +46,7 @@ def cases_for(suite: str, per_family: int) -> tuple[list[StudyCase], str]:
                     episode_factory=plan.episode,
                     schemas=STUDY_SCHEMAS,
                     feed_task=plan.feed is not None,
+                    procedure=plan,
                 )
             )
     return cases, benchmark.fingerprint
@@ -64,7 +65,9 @@ def summarize_groups(groups: list[dict], draws: int) -> dict:
         for count, cohort in cohorts.items():
             scores = Counter()
             for group in cohort:
-                for reward_name in ("grade_only", "semantic"):
+                for reward_name in ("grade_only", "semantic", "workflow"):
+                    if reward_name not in group:
+                        continue
                     stats = group[reward_name]
                     scores[f"{reward_name}_ties"] += stats["tied"]
                     scores[f"{reward_name}_perfect_ties"] += (
@@ -73,6 +76,8 @@ def summarize_groups(groups: list[dict], draws: int) -> dict:
                     scores[f"{reward_name}_zero_ties"] += (
                         stats["tied"] and stats["mean_reward"] == 0
                     )
+                    if reward_name == "workflow":
+                        scores["workflow_groups_with_span_at_least_0_05"] += stats["span"] >= 0.05
                 stats = group["grade_only"]
                 scores["unique_traces"] += stats["unique_traces"]
                 scores["solved"] += stats["solved"]
@@ -88,7 +93,8 @@ def summarize_groups(groups: list[dict], draws: int) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--suite", choices=("v1", "v2"), required=True)
+    parser.add_argument("--suite", choices=("v1", "v2", "v3"), required=True)
+    parser.add_argument("--model", choices=CHECKPOINTS, default="0.6b")
     parser.add_argument("--model-path", type=Path)
     parser.add_argument("--adapter", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
@@ -97,9 +103,11 @@ def main() -> None:
     parser.add_argument("--tokens", type=int, default=512)
     parser.add_argument("--seed", type=int, default=811)
     parser.add_argument("--draws", type=int, choices=(4, 8), default=8)
+    parser.add_argument("--sampling", choices=SETTINGS, action="append")
     args = parser.parse_args()
 
     cases, fingerprint = cases_for(args.suite, args.per_family)
+    profiles = {name: SETTINGS[name] for name in args.sampling} if args.sampling else SETTINGS
     settings = {
         "suite": args.suite,
         "dataset_sha256": fingerprint,
@@ -108,17 +116,19 @@ def main() -> None:
         "draws": args.draws,
         "completion_budget": args.tokens,
         "task_ids": [case.row.id for case in cases],
-        "profiles": {name: asdict(settings) for name, settings in SETTINGS.items()},
+        "profiles": {name: asdict(settings) for name, settings in profiles.items()},
     }
+    if args.suite == "v3" or args.model != "0.6b":
+        settings["checkpoint"] = asdict(CHECKPOINTS[args.model])
     destination = args.output / "settings.json"
     if destination.exists() and json.loads(destination.read_text()) != settings:
         raise ValueError("Existing probe settings differ.")
     write_json(destination, settings)
-    backend = StudyBackend("0.6b", args.model_path, args.adapter, args.device)
+    backend = StudyBackend(args.model, args.model_path, args.adapter, args.device)
     condition = CONDITIONS["plain_tools" if args.suite == "v1" else "tools"]
 
     groups = []
-    for name, sampling in SETTINGS.items():
+    for name, sampling in profiles.items():
         for index, case in enumerate(cases, 1):
             raw = []
             for draw in range(args.draws):
@@ -133,6 +143,7 @@ def main() -> None:
                         seed=args.seed + draw,
                         token_budget=args.tokens,
                         sampling=sampling,
+                        measure_workflow=args.suite == "v3",
                     )
                     grade = Grade.model_validate(trial["grade"])
                     events = [
@@ -144,6 +155,10 @@ def main() -> None:
                         grade_only_reward=reward(grade, invalid),
                         semantic_reward=reward(grade, invalid, trial["semantic"]),
                     )
+                    if args.suite == "v3":
+                        trial["workflow_reward"] = reward(
+                            grade, invalid, trial["semantic"], trial["workflow"]
+                        )
                     write_json(path, trial)
                 raw.append(trial)
             for count in sorted({4, args.draws}):
@@ -154,8 +169,16 @@ def main() -> None:
                     "profile": name,
                     "draws": count,
                 }
-                for metric in ("grade_only", "semantic"):
-                    group[metric] = group_stats(prefix, [row[f"{metric}_reward"] for row in prefix])
+                metrics = (
+                    ("grade_only", "semantic", "workflow")
+                    if args.suite == "v3"
+                    else ("grade_only", "semantic")
+                )
+                for metric in metrics:
+                    values = [row[f"{metric}_reward"] for row in prefix]
+                    group[metric] = group_stats(prefix, values)
+                    if metric == "workflow":
+                        group[metric]["span"] = max(values) - min(values)
                 groups.append(group)
             print(f"{name} {index}/{len(cases)}", flush=True)
     write_json(

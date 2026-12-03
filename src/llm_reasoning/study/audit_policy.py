@@ -13,6 +13,7 @@ from .benchmark import StudyBenchmark
 from .evaluate import plan_from_events
 from .rewards import invalid_calls, reward
 from .trace import call_metrics, independently_grade
+from .workflow import rollout_call_turns, workflow_metrics
 
 
 def _submitted_answer(completion, events):
@@ -84,7 +85,22 @@ def audit(benchmark: StudyBenchmark, directory: Path) -> dict:
             shaped = reward(grade, invalid, semantic)
             if (ordinary, shaped) != (row["reward_grade"], row["reward_semantic"]):
                 raise ValueError(f"Reward mismatch at step {step} / {task_id}.")
-            scores.append(shaped if settings["semantic"] else ordinary)
+            if settings.get("workflow_reward"):
+                workflow = workflow_metrics(
+                    task.family,
+                    task,
+                    references[task_id],
+                    plans[task_id],
+                    events,
+                    answer,
+                    call_turns=rollout_call_turns(messages, events),
+                )
+                value = reward(grade, invalid, semantic, workflow)
+                if workflow != row["workflow"] or value != row["reward_workflow"]:
+                    raise ValueError(f"Workflow reward differs at step {step} / {task_id}.")
+            else:
+                value = shaped if settings["semantic"] else ordinary
+            scores.append(value)
             verified += 1
             exact += grade.success
         variance = statistics.pvariance(scores)

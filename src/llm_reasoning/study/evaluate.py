@@ -18,10 +18,11 @@ from ..grading import grade_answer, load_json, submission_matches_task
 from ..schema import Answer, Reference, Split, Task, TaskRow
 from ..tools import SUBMIT, Episode, Invocation, calculate
 from .audit_v1 import v1_plans
-from .benchmark import ROOT, StudyBenchmark, StudyRow
+from .benchmark import HOLDOUT_ROOT, ROOT, Procedure, StudyBenchmark, StudyRow
 from .calculators import STUDY_SCHEMAS
 from .models import CHECKPOINTS, DEFAULT_SAMPLING, Sampling, StudyBackend
 from .trace import ExpectedCall, call_metrics, independently_grade, relaxed_answer
+from .workflow import workflow_metrics
 
 STRONG_SYSTEM = (
     "You are checking a quantitative research result. Use the conventions in this question. "
@@ -81,6 +82,7 @@ class StudyCase:
     episode_factory: Callable[[Task], Episode] | None = None
     schemas: list[dict] | None = None
     feed_task: bool = False
+    procedure: Procedure | None = None
 
 
 def demonstration(prompt: str, events: Sequence[Invocation], answer: Answer) -> list[Message]:
@@ -200,6 +202,7 @@ def v2_cases(benchmark: StudyBenchmark, split: Split, per_family: int | None) ->
                 episode_factory=procedure.episode,
                 schemas=STUDY_SCHEMAS,
                 feed_task=procedure.feed is not None,
+                procedure=procedure,
             )
         )
     return cases
@@ -227,6 +230,7 @@ def run_case(
     seed: int,
     token_budget: int,
     sampling: Sampling,
+    measure_workflow: bool = False,
 ) -> dict:
     row = case.row
     task = row.public()
@@ -261,7 +265,7 @@ def run_case(
     recovery = None
     if attempt.answer is None and attempt.turns and not attempt.turns[-1].calls:
         recovery = relaxed_answer(row, attempt.turns[-1].content)
-    return {
+    trial = {
         "id": row.id,
         "family": row.family,
         "group": row.group,
@@ -277,6 +281,21 @@ def run_case(
         "feed_recovery": feed_recovery(attempt.invocations) if case.feed_task else None,
         "generations": backend.generations,
     }
+    if measure_workflow and condition.tools:
+        if case.procedure is None:
+            raise ValueError("Workflow metrics require a verified case procedure.")
+        trial["workflow"] = workflow_metrics(
+            row.family,
+            row,
+            case.reference,
+            case.procedure,
+            attempt.invocations,
+            attempt.answer,
+            call_turns={
+                call.id: turn for turn, output in enumerate(attempt.turns) for call in output.calls
+            },
+        )
+    return trial
 
 
 def run_panel(
@@ -320,6 +339,7 @@ def run_panel(
                     seed=seed,
                     token_budget=token_budget,
                     sampling=sampling,
+                    measure_workflow=settings["suite"] == "v3",
                 )
             except BackendError as error:
                 trial = {
@@ -345,7 +365,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--benchmark", type=Path)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--suite", choices=("v1", "v2"), default="v2")
+    parser.add_argument("--suite", choices=("v1", "v2", "v3"), default="v2")
     parser.add_argument("--model", choices=CHECKPOINTS, default="0.6b")
     parser.add_argument("--model-path", type=Path)
     parser.add_argument("--adapter", type=Path)
@@ -355,6 +375,7 @@ def main() -> None:
     parser.add_argument("--per-family", type=int)
     parser.add_argument("--panel", type=Path)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--sampling", choices=("default", "greedy"), default="default")
     parser.add_argument("--tokens", type=int, default=512)
     parser.add_argument("--condition", choices=CONDITIONS, action="append", required=True)
     args = parser.parse_args()
@@ -367,7 +388,9 @@ def main() -> None:
         benchmark = Benchmark(args.benchmark) if args.benchmark else Benchmark()
         cases = v1_cases(benchmark, args.split, args.per_family)
     else:
-        benchmark = StudyBenchmark(args.benchmark or ROOT)
+        benchmark = StudyBenchmark(args.benchmark or (HOLDOUT_ROOT if args.suite == "v3" else ROOT))
+        if benchmark.manifest.version != int(args.suite[-1]):
+            raise ValueError(f"The {args.suite} suite requires its corresponding manifest.")
         cases = v2_cases(benchmark, args.split, args.per_family)
     if args.panel is not None:
         panel = json.loads(args.panel.read_text())
@@ -394,8 +417,9 @@ def main() -> None:
         "device": select_device(args.device),
         "dtype": str(backend.dtype),
     }
-    if args.suite == "v2" or args.weight_int8:
+    if args.suite != "v1" or args.weight_int8:
         settings.update(precision=backend.precision, parameters=backend.parameter_count)
+    sampling = DEFAULT_SAMPLING if args.sampling == "default" else Sampling(temperature=0)
     for name in args.condition:
         run_panel(
             cases,
@@ -405,6 +429,7 @@ def main() -> None:
             settings,
             seed=args.seed,
             token_budget=args.tokens,
+            sampling=sampling,
         )
 
 
