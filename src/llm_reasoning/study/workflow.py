@@ -28,7 +28,7 @@ RESULT_FIELDS = {
     },
     "options": {"fair_cents": (1, "model_price", 100)},
     "sharpe": {"net_pct": (0, "net_return", 100), "sharpe": (1, "sharpe", 1)},
-    "lookahead": {"clean_pct": (1, "net_return", 100)},
+    "lookahead": {},
     "exposure": {
         "contracts": (1, "contracts", 1),
         "residual_kusd": (1, "residual", 0.001),
@@ -38,7 +38,7 @@ RESULT_FIELDS = {
     "audit": {"sigma_bps": (0, "sigma_bps", 1)},
     "revision": {"volatility_pct": (2, "volatility", 100)},
 }
-DERIVED_FIELDS = {"lookahead": 1, "hypothesis": 1, "revision": 2}
+DERIVED_FIELDS = {"lookahead": 2, "hypothesis": 1, "revision": 2}
 
 
 def _same_value(left: object, right: object) -> bool:
@@ -90,8 +90,11 @@ def _observable_answers(family: str, aligned: list[Invocation | None]) -> dict[s
         if key in values[step]:
             value = values[step][key]
             answers[name] = value if scale == 1 else value * scale
-    if family == "lookahead" and all("net_return" in result for result in values):
-        answers["optimism_bps"] = (values[0]["net_return"] - values[1]["net_return"]) * 10000
+    if family == "lookahead" and "net_return" in values[-1]:
+        causal = values[-1]["net_return"]
+        answers["clean_pct"] = causal * 100
+        if "net_return" in values[0]:
+            answers["optimism_bps"] = (values[0]["net_return"] - causal) * 10000
     if family == "hypothesis" and "first" in values[2] and "second" in values[2]:
         labels = ("none", "a", "b", "both")
         answers["discovery"] = labels[int(values[2]["first"]) + 2 * int(values[2]["second"])]
