@@ -1,0 +1,23 @@
+455a057a13d61dcbc7cba3f22565458961cbc3e1
+Linux 6.8.0-138-generic #138~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Fri Aug  7 13:43:15 UTC  x86_64 x86_64 x86_64 GNU/Linux
+Thu Dec  3 21:06:13 2026
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 595.112.07             Driver Version: 595.112.07     CUDA Version: 13.2     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA GeForce RTX 4090        On  |   00000000:03:00.0 Off |                  Off |
+|  0%   31C    P8             11W /  450W |       1MiB /  24564MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+command: .venv/bin/python -u -m llm_reasoning.study.train --model 1.7b --model-path models/qwen3-1.7b --device cuda --benchmark data/v3 --output runs/v3/sft-tools-1536-42 --examples-per-family 192 --trajectory tools --lora-profile all-linear --seed 42 --batch 1 --accumulation 4 --save-steps 64 --learning-rate 0.0001 --no-wandb

@@ -14,6 +14,8 @@ The matched follow-up on the Mac changes only the loss mask on the same quarter 
 
 The 24 GB CUDA pilot made a one-epoch fit on 1,536 cases practical. Use 192 unique cases per family, batch size one, and four microbatches per optimizer update. Save every 64 updates. Compare the 128-, 256-, and 384-update snapshots on the 128-task validation panel. These checkpoints see successive portions of the same shuffled epoch. Select the strongest validation score with the ranking above and keep each checkpoint identity. If the run ends early, retain verified checkpoints and record the delivered exposure.
 
+Use training seed 42 for the primary selection. When capacity permits, repeat the same epoch with seed 77 and evaluate the selected update count on the same 128 validation tasks. This measures training repeatability with fixed data and training exposure. Keep the primary checkpoint and test protocol fixed when interpreting the second seed.
+
 ## Comparisons
 
 - Compare the selected 1.7B adapter with upstream 1.7B and 4B on identical task IDs, tool schemas, demonstration policy, decoding, and token limits. On the 32-task validation panel, compare the common tool prompt with the same prompt plus one verified training demonstration. Use default sampling and the same 640-token limit. Choose the common prompt by the sum of exact scores across the three checkpoints, then correct fields, then median latency. Report exact accuracy, fields, in-distribution and OOD counts, model tokens, latency, solved tasks per minute, and training time.

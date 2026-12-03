@@ -1,0 +1,15 @@
+{
+  "adapter_sha256": "b433100f54ed47bf69ff38816da4b64262939b81cc2f59ce932d4b01310c399b",
+  "base_revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "export_device": "cpu",
+  "export_elapsed_seconds": 28.89,
+  "first_reload_error": "invalid low watermark ratio 1.4",
+  "host_peak_process_footprint_bytes": 9077726576,
+  "merge_dtype": "float32",
+  "model": "Qwen/Qwen3-1.7B",
+  "reload_mps_watermark": {
+    "high": 0.76,
+    "low": 0.6
+  },
+  "saved_dtype": "bfloat16"
+}

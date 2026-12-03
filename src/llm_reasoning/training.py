@@ -358,10 +358,28 @@ def train_grpo(benchmark: Benchmark, run: TrainingRun, config_path: Path, adapte
 
 def export_model(adapter: Path, output: Path, model_path: Path | None) -> None:
     import torch
-    from peft import PeftModel
+    from peft import PeftConfig, PeftModel
+
+    from .study.models import CHECKPOINTS, checkpoint_dir, load_checkpoint_weights
 
     # Merge on CPU in float32 and store bf16, which vLLM can load on Linux CPU or CUDA.
-    base = load_model(model_path, "cpu")
+    config = PeftConfig.from_pretrained(str(adapter))
+    size = next(
+        (
+            key
+            for key, checkpoint in CHECKPOINTS.items()
+            if checkpoint.model == config.base_model_name_or_path
+        ),
+        "0.6b",
+    )
+    if size == "0.6b":
+        base = load_model(model_path, "cpu")
+    else:
+        checkpoint = CHECKPOINTS[size]
+        if config.revision != checkpoint.revision:
+            raise ValueError(f"Adapter does not match the pinned revision for {checkpoint.model}.")
+        model_path = checkpoint_dir(size, model_path)
+        base = load_checkpoint_weights(model_path, "cpu")
     model = PeftModel.from_pretrained(base, str(adapter)).merge_and_unload(safe_merge=True)
     model.to(dtype=torch.bfloat16).save_pretrained(output, safe_serialization=True)
     load_tokenizer(model_path).save_pretrained(output)

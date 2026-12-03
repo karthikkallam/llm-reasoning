@@ -2,11 +2,13 @@
   "runs": {
     "upstream": "results/v3/validation/upstream-tools-42/tools",
     "standard": "results/v3/validation/pilot-tools-42/tools",
-    "grounded": "results/v3/validation/pilot-grounded-42/tools"
+    "grounded": "results/v3/validation/pilot-grounded-42/tools",
+    "final_mix": "results/v3/validation/pilot-final-mix-42/tools"
   },
   "comparisons": [
     { "after": "standard", "before": "upstream" },
     { "after": "grounded", "before": "upstream" },
-    { "after": "grounded", "before": "standard" }
+    { "after": "grounded", "before": "standard" },
+    { "after": "final_mix", "before": "standard" }
   ]
 }

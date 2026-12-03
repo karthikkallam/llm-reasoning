@@ -21,16 +21,25 @@ The standard and grounded adapters used the same 64 training cases, MPS device, 
 | Upstream | 3/32 | 3/32 | 9/96 | 201/522 | 15/32 | 15.72 |
 | Standard SFT | 12/32 | 31/32 | 54/96 | 429/522 | 26/32 | 16.91 |
 | Grounded SFT | 6/32 | 15/32 | 23/96 | 191/522 | 12/32 | 26.07 |
+| Final-answer mask | 8/32 | 31/32 | 42/96 | 317/522 | 19/32 | 21.75 |
 
 The standard adapter gained ten solves and lost one relative to upstream, a difference of 28.125 points with a paired interval of 15.625 to 40.625 points. Four pilot families had no exact solutions after the standard fit. The increase in strict submissions explains part of the difference, and the argument and handoff scores show a change before submission. The grounded recipe combined three interventions and solved fewer tasks than standard supervision. Its score leaves the individual contribution of each intervention unresolved. [Pilot summary and raw traces](../../results/v3/pilot-summary.json)
 
-![Exact solves, correct fields, and correct handoffs for three matched configurations](../../results/v3/figures/supervision-pilot.png)
+A fourth arm used the standard transcript and changed the loss mask on the same 16 examples as the grounded arm. It kept 31 strict submissions, solved 8/32 and produced 42/96 correct fields. It lost four exact solutions and gained zero relative to standard supervision. The two-sided exact matched-pair p-value was 0.125. This small experiment separates one part of the grounded recipe. The decline in correct handoffs from 26 to 19 accompanies the decline in final accuracy. [Mask-only validation traces](../../results/v3/validation/pilot-final-mix-42/tools)
+
+![Exact solves, correct fields, and correct handoffs for four matched configurations](../../results/v3/figures/supervision-pilot.png)
 
 In `validation-options-004`, the standard adapter estimated volatility from the closing prices correctly. It carried that value into pricing, used 0.102413 years instead of 38/365 years, and converted the resulting price to cents correctly. The reported price and edge were wrong. In `validation-audit-019`, the submitted dispersion matched the correct observation while the reported pass flag was wrong. These errors occur at different points in the workflow. [Validation traces](../../results/v3/validation/pilot-tools-42/tools)
 
 ## Compute pilots
 
 The two-update MPS fit took 26.18 optimizer seconds with a peak host process footprint of 10,275,606,536 bytes. The same checkpoint size fit two grounded rank-16 updates on an RTX 4090 in 3.009 optimizer seconds and 20.562 seconds including initialization and saving. One-second CUDA samples peaked at 4,904 MiB of device memory. The profiles use different LoRA ranks and sample batches, so the timings establish feasibility on each device. A Linux CPU pilot reproduced its final adapter hash exactly when resumed from the first update. The later CPU evaluation ran out of its 40-minute runner allocation after completing eight upstream episodes. [Hardware and timing records](../../results/v3), [Experiment ledger](progress.md)
+
+## Scaling the standard trajectory
+
+One pass over 1,536 training cases used 38.4% of the original training set. The fit used rank-16 LoRA with 17,432,576 trainable parameters, batch size one and four microbatches per update. The 384 updates processed 3,544,116 input tokens, of which 330,371 were supervised targets. End-to-end fit time was 532.432 seconds, equivalent to about $0.13 at the recorded $0.89 hourly GPU rate. Peak sampled GPU memory was 4,940 MiB. The resource record keeps bootstrap time and evaluation outside this direct fit estimate. [Training and resource record](../../results/v3/sft-tools-1536-42)
+
+On the 128-task validation panel the last checkpoint solved 95 tasks, with 329 correct fields and 128 strict submissions. It passed 127 of 128 dependent values from correct prior observations. The largest remaining family-level gaps were audits, hedges and option pricing, with 6, 5 and 8 solves out of 16. [Validation traces](../../results/v3/validation/cuda-sft-384-42/tools)
 
 ## Reproduce the pilot analysis
 

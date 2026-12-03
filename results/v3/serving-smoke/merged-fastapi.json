@@ -1,0 +1,95 @@
+{
+  "health": {
+    "dataset_sha256": "ce60c386c94d2d1148a4edd1ab41ff63e9592c08687bebb8570a9fad7f796193",
+    "status": "ok"
+  },
+  "merged_sha256": "2e33ed64777a5b6317066919d90ffc67e48812c09de0ddad55774e9d0c9da665",
+  "platform": "macOS MPS",
+  "sampling": "greedy",
+  "score": {
+    "field_accuracy": 1.0,
+    "fields": {
+      "binding": "correct",
+      "notional_kusd": "correct",
+      "volatility_pct": "correct"
+    },
+    "format_error": false,
+    "success": true,
+    "unexpected_fields": []
+  },
+  "solve": {
+    "answer": {
+      "answers": {
+        "binding": "cap",
+        "notional_kusd": 7.7,
+        "volatility_pct": 35.5217921
+      }
+    },
+    "elapsed_ms": 20977.978999999323,
+    "generated_tokens": 172,
+    "invocations": [
+      {
+        "call": {
+          "arguments": "{\"prices\": [127.0, 122.02, 123.19, 123.37, 120.22, 121.24], \"periods_per_year\": 252}",
+          "id": "call-0-0",
+          "name": "calculate_volatility"
+        },
+        "observation": {
+          "error": null,
+          "message": null,
+          "ok": true,
+          "value": {
+            "volatility": 0.3552179210430766
+          }
+        }
+      },
+      {
+        "call": {
+          "arguments": "{\"volatility\": 0.3552179210430766, \"annual_budget_usd\": 3700.0, \"cap_usd\": 7700}",
+          "id": "call-1-0",
+          "name": "size_position"
+        },
+        "observation": {
+          "error": null,
+          "message": null,
+          "ok": true,
+          "value": {
+            "binding": "cap",
+            "notional_usd": 7700.0
+          }
+        }
+      }
+    ],
+    "stop": "final",
+    "turns": [
+      {
+        "calls": [
+          {
+            "arguments": "{\"prices\": [127.0, 122.02, 123.19, 123.37, 120.22, 121.24], \"periods_per_year\": 252}",
+            "id": "call-0-0",
+            "name": "calculate_volatility"
+          }
+        ],
+        "content": "",
+        "tokens": 76
+      },
+      {
+        "calls": [
+          {
+            "arguments": "{\"volatility\": 0.3552179210430766, \"annual_budget_usd\": 3700.0, \"cap_usd\": 7700}",
+            "id": "call-1-0",
+            "name": "size_position"
+          }
+        ],
+        "content": "",
+        "tokens": 63
+      },
+      {
+        "calls": [],
+        "content": "{\"answers\":{\"binding\":\"cap\",\"notional_kusd\":7.7,\"volatility_pct\":35.5217921}}",
+        "tokens": 33
+      }
+    ]
+  },
+  "task_id": "validation-volatility-000"
+}
