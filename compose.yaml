@@ -28,6 +28,7 @@ services:
       - "4096"
       - --dtype
       - bfloat16
+      - --enforce-eager
       - --enable-auto-tool-choice
       - --tool-call-parser
       - hermes

@@ -10,7 +10,7 @@ uv run --no-sync llm-reasoning export-model \
 docker compose up --build --wait
 ```
 
-The default image is vLLM's Linux x86-64 CPU build. On a host with the NVIDIA container runtime, use the CUDA override.
+The default image is vLLM's Linux x86-64 CPU build. Compose uses eager execution to keep startup practical on a small CPU host. On a host with the NVIDIA container runtime, use the CUDA override. [vLLM server options](https://docs.vllm.ai/en/v0.33.0/cli/serve/)
 
 ```sh
 export COMPOSE_FILE=compose.yaml:compose.cuda.yaml
