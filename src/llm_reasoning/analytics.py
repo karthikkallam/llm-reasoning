@@ -84,13 +84,17 @@ class BacktestArgs(Contract):
         return self
 
 
-def run_backtest(args: BacktestArgs) -> dict[str, float]:
-    positions = np.r_[0.0, args.signals[:-1]]
+def strategy_path(args: BacktestArgs, lag: int) -> np.ndarray:
+    positions = np.r_[np.zeros(lag), args.signals][: len(args.returns)]
     turnover = np.abs(np.diff(positions, prepend=0.0))
     net = positions * np.asarray(args.returns) - (args.cost_bps / 10000) * turnover
     if (net < -1).any():
         raise ValueError("The inputs imply a loss greater than capital in one period.")
-    return {"net_return": float(np.prod(1 + net) - 1)}
+    return net
+
+
+def run_backtest(args: BacktestArgs) -> dict[str, float]:
+    return {"net_return": float(np.prod(1 + strategy_path(args, lag=1)) - 1)}
 
 
 class Position(Contract):

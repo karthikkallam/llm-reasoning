@@ -1,0 +1,18 @@
+{
+  "counts": {
+    "test": {
+      "id": 400,
+      "ood": 400
+    },
+    "train": {
+      "id": 4000
+    },
+    "validation": {
+      "id": 400
+    }
+  },
+  "dataset_sha256": "ab25281b6e468612ee73ef6e6fd218d910d745740fc28b791e8c3a83a743da9a",
+  "exact_solutions": 5200,
+  "method": "Deterministic calculators with structured arguments and reference routing.",
+  "tasks": 5200
+}

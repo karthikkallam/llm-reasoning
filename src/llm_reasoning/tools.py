@@ -11,13 +11,14 @@ from .grading import load_json, submission_matches_task
 from .schema import Answer, Contract, Scalar, Task
 
 MAX_TOOL_ARGUMENT_BYTES = 24000
+ObservationValue = Scalar | list[Scalar]
 
 
 @dataclass(frozen=True)
 class Tool:
     arguments: type[BaseModel]
     description: str
-    calculate: Callable[[BaseModel], dict[str, Scalar]]
+    calculate: Callable[[BaseModel], dict[str, ObservationValue]]
 
 
 ANALYTICAL_TOOLS = {
@@ -80,8 +81,10 @@ def _prompt_schema(model: type[BaseModel]) -> dict:
     return simplify(schema)
 
 
-def tool_schemas() -> list[dict]:
-    specs = [(name, tool.description, tool.arguments) for name, tool in ANALYTICAL_TOOLS.items()]
+def tool_schemas(registry: dict[str, Tool] | None = None) -> list[dict]:
+    if registry is None:
+        registry = ANALYTICAL_TOOLS
+    specs = [(name, tool.description, tool.arguments) for name, tool in registry.items()]
     specs.append((SUBMIT, "Submit the requested answer fields and finish the task.", Answer))
     return [
         {
@@ -111,7 +114,7 @@ class ToolCall(Contract):
 
 class Observation(Contract):
     ok: bool
-    value: dict[str, Scalar] | None = None
+    value: dict[str, ObservationValue] | None = None
     error: str | None = None
     message: str | None = None
 
@@ -132,8 +135,12 @@ def _bad_arguments(error: ValidationError) -> Observation:
     return Observation(ok=False, error="invalid_arguments", message=message)
 
 
-def calculate(name: str, arguments: object) -> Observation:
-    tool = ANALYTICAL_TOOLS.get(name)
+def calculate(
+    name: str, arguments: object, *, registry: dict[str, Tool] | None = None
+) -> Observation:
+    if registry is None:
+        registry = ANALYTICAL_TOOLS
+    tool = registry.get(name)
     if tool is None:
         return Observation(ok=False, error="unknown_tool", message="Choose a listed tool.")
     try:
