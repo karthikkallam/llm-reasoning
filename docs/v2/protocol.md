@@ -45,3 +45,9 @@ The model-size comparison also has a nested 64-task panel, saved before held-out
 The 1.7B pilot's latency motivated this compute limit. If 4B fits but would exceed the
 run budget on that panel, use its frozen 32-task subset and compare the same subset of
 the smaller models. Report which panel each paired interval uses.
+
+## Execution after local memory pressure
+
+The continued-SFT control may run in float32 on Linux CPU after the Metal attempt stalls. Keep its training schedule and initialization fixed. Record the device and preserve the failed attempt. For policy selection, use the first complete validation matrix from one device and precision. Keep any matching second-device trials as a sensitivity check.
+
+The Linux CPU pilots ran close to their time limits and the Mac resumed inference at its earlier pace after a restart. Use bfloat16 on the same Mac for the fixed 256-task primary panel and the nested model-size comparison. Complete the nested panel first, retain its saved trials, and extend it with the remaining fixed task IDs. The Linux vLLM throughput run is a separate workload. Its first V2 API smoke used `test-revision-050`, which is outside all three comparison panels. The published workflow uses `validation-revision-000` for that check.

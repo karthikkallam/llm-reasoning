@@ -1,0 +1,80 @@
+{
+  "comparisons": [
+    {
+      "after": "Upstream 0.6B | constrained",
+      "before": "Upstream 0.6B | stronger prompt"
+    },
+    {
+      "after": "Upstream 0.6B | thinking",
+      "before": "Upstream 0.6B | stronger prompt"
+    },
+    {
+      "after": "Upstream 0.6B | constrained with observations",
+      "before": "Upstream 0.6B | constrained"
+    },
+    {
+      "after": "24-step SFT | grammar after third call",
+      "before": "24-step SFT | tools"
+    },
+    {
+      "after": "64-step SFT",
+      "before": "24-step SFT | tools"
+    },
+    {
+      "after": "24-step SFT | seed 77",
+      "before": "24-step SFT | tools"
+    },
+    {
+      "after": "1.7B upstream | tool demonstration",
+      "before": "24-step SFT | tool demonstration"
+    },
+    {
+      "after": "CPU INT8",
+      "before": "CPU float32"
+    },
+    {
+      "after": "GRPO semantic reward",
+      "before": "GRPO grade reward"
+    },
+    {
+      "after": "GRPO with KL",
+      "before": "GRPO semantic reward"
+    },
+    {
+      "after": "GRPO curriculum",
+      "before": "GRPO semantic reward"
+    },
+    {
+      "after": "GRPO 16 steps",
+      "before": "GRPO 16-step schedule at midpoint"
+    }
+  ],
+  "runs": {
+    "1.7B upstream | tool demonstration": "results/v2/validation/qwen17b/tool_shot",
+    "24-step SFT | constrained with observations": "results/v2/validation/sft-42/schema_observations",
+    "24-step SFT | grammar after third call": "results/v2/validation/sft-42/tools_final_schema",
+    "24-step SFT | seed 77": "results/v2/validation/sft-bounded-77/tools",
+    "24-step SFT | stronger prompt": "results/v2/validation/sft-42/strong",
+    "24-step SFT | tool demonstration": "results/v2/validation/sft-42/tool_shot",
+    "24-step SFT | tools": "results/v2/validation/sft-42/tools",
+    "4B feasibility pilot": "results/v2/validation/qwen4b-pilot/tool_shot",
+    "64-step SFT": "results/v2/validation/sft-main-42/tools",
+    "CPU INT8": "results/v2/validation/cpu-int8/tool_shot",
+    "CPU float32": "results/v2/validation/cpu-fp32/tool_shot",
+    "GRPO 16 steps": "results/v2/validation/grpo-long-42/tools",
+    "GRPO 16-step schedule at midpoint": "results/v2/validation/grpo-long-midpoint/tools",
+    "GRPO curriculum": "results/v2/validation/grpo-curriculum-42/tools",
+    "GRPO grade reward": "results/v2/validation/grpo-grade-42/tools",
+    "GRPO semantic reward": "results/v2/validation/grpo-semantic-42/tools",
+    "GRPO with KL": "results/v2/validation/grpo-kl-42/tools",
+    "Upstream 0.6B | constrained": "results/v2/validation/base-42/schema",
+    "Upstream 0.6B | constrained with observations": "results/v2/validation/base-42/schema_observations",
+    "Upstream 0.6B | plain": "results/v2/validation/base-42/plain",
+    "Upstream 0.6B | stronger prompt": "results/v2/validation/base-42/strong",
+    "Upstream 0.6B | thinking": "results/v2/validation/base-42/think",
+    "Upstream 0.6B | tool demonstration": "results/v2/validation/base-42/tool_shot",
+    "Upstream 0.6B | tools": "results/v2/validation/base-42/tools",
+    "V1 SFT | stronger prompt": "results/v2/validation/v1-sft/strong",
+    "V1 SFT | tools": "results/v2/validation/v1-sft/tools"
+  }
+}

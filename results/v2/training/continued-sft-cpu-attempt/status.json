@@ -1,0 +1,9 @@
+{
+  "adapter_sha256_at_checkpoint_5": "1f17405763e641bc80630de374ee522c2e3aa571bd0c40f6af972d24fde6a9d6",
+  "completed_updates": 5,
+  "device": "cpu",
+  "job_limit_minutes": 30,
+  "planned_updates": 8,
+  "run": "https://github.com/karthikkallam/llm-reasoning/actions/runs/47090787732",
+  "status": "timed_out_after_five_updates"
+}

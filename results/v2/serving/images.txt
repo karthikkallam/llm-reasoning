@@ -1,0 +1,3 @@
+CONTAINER               REPOSITORY             TAG                 PLATFORM            IMAGE ID            SIZE                CREATED
+llm-reasoning-api-1     llm-reasoning-api      latest              linux/amd64         a3fdd3ff2a50        402MB               About a minute ago
+llm-reasoning-model-1   vllm/vllm-openai-cpu   v0.33.0-x86_64      linux/amd64         7a7c9c18ff64        5.57GB              292 years ago

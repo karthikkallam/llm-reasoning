@@ -43,7 +43,7 @@ jobs:
         run: |
           if [[ "$LLM_REASONING_ADAPTER" == v2-* ]]; then
             echo "LLM_REASONING_DATA_DIR=data/v2" >> "$GITHUB_ENV"
-            echo "SMOKE_TASK=test-revision-050" >> "$GITHUB_ENV"
+            echo "SMOKE_TASK=validation-revision-000" >> "$GITHUB_ENV"
           else
             echo "SMOKE_TASK=test-lookahead-000" >> "$GITHUB_ENV"
           fi
