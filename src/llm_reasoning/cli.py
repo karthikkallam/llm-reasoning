@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 
+from . import __version__
 from .dataset import DEFAULT_DATA, SPLITS, Benchmark, digest_file, write_json
 
 
@@ -31,6 +32,7 @@ def build_parser() -> argparse.ArgumentParser:
     from .evaluation import CONDITIONS
 
     parser = argparse.ArgumentParser(prog="llm-reasoning", description=__doc__)
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
     generate = commands.add_parser("generate", help="Regenerate benchmark JSONL and checksums")
     generate.add_argument("--output", type=Path, default=DEFAULT_DATA)

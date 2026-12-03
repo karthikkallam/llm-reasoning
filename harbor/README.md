@@ -7,4 +7,9 @@ harbor run -p harbor/options-mispricing -a oracle
 harbor run -p harbor/lookahead-bias -a oracle
 ```
 
-The pytest suite also runs each verifier against a deliberately wrong answer.
+To check the verifiers from a fresh checkout, run the local fixtures. They exercise each oracle and a deliberately wrong answer.
+
+```sh
+uv sync --locked
+uv run --no-sync pytest -q tests/test_harbor.py
+```

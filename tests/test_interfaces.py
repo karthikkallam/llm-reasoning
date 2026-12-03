@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from llm_reasoning import __version__
 from llm_reasoning.agent import BackendError, Generation
 from llm_reasoning.backends import VLLMBackend
+from llm_reasoning.cli import build_parser
 from llm_reasoning.dataset import Benchmark
 from llm_reasoning.evaluation import evaluate, few_shot_examples, shots_for, summarize
 from llm_reasoning.serving import create_app
@@ -80,6 +81,13 @@ def test_evaluation_restarts_from_completed_trials_and_summarizes(tmp_path):
 
 def test_offline_example():
     assert offline_example()["solved"]
+
+
+def test_cli_version_matches_package(capsys):
+    with pytest.raises(SystemExit) as exit_status:
+        build_parser().parse_args(["--version"])
+    assert exit_status.value.code == 0
+    assert capsys.readouterr().out.strip() == f"llm-reasoning {__version__}"
 
 
 def test_vllm_uses_the_served_model_and_normalizes_tool_calls():

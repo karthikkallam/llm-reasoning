@@ -4,7 +4,7 @@ COPY --from=ghcr.io/astral-sh/uv:0.13.7 /uv /bin/uv
 ENV UV_NO_CACHE=1 UV_NO_MANAGED_PYTHON=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 
-COPY pyproject.toml uv.lock LICENSE NOTICE ./
+COPY pyproject.toml uv.lock README.md LICENSE NOTICE ./
 COPY src ./src
 RUN uv sync --locked --no-dev --no-editable
 COPY data/benchmark ./data/benchmark

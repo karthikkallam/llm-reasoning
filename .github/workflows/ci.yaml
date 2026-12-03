@@ -38,6 +38,7 @@ jobs:
       - name: Build the API and run the offline example
         run: |
           docker build -t llm-reasoning-ci .
+          docker run --rm llm-reasoning-ci --version
           docker run --rm llm-reasoning-ci smoke
       - name: Verify both Harbor task containers
         run: |
