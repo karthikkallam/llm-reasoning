@@ -1,0 +1,12 @@
+{
+  "runs": {
+    "continued42": "results/v3/policy-validation/continued-17b-42/tool_shot",
+    "grpo42": "results/v3/policy-validation/grpo-17b-42/tool_shot",
+    "continued77": "results/v3/policy-validation/continued-17b-77/tool_shot",
+    "grpo77": "results/v3/policy-validation/grpo-17b-77/tool_shot"
+  },
+  "comparisons": [
+    { "after": "grpo42", "before": "continued42" },
+    { "after": "grpo77", "before": "continued77" }
+  ]
+}

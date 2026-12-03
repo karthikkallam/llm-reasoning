@@ -59,6 +59,13 @@ def test_v3_audit_detects_reordered_invocations():
         regrade(settings, [trial])
 
 
+def test_v3_audit_rejects_an_incorrect_trial_stratum():
+    settings, trials = load_run(Path("results/v3/validation/pilot-tools-42/tools"))
+    mislabeled = {**trials[0], "distribution": "ood"}
+    with pytest.raises(ValueError, match="Saved trial stratum"):
+        regrade(settings, [mislabeled])
+
+
 def test_exact_paired_test_counts_only_disagreements():
     baseline = [
         {"id": str(index), "family": "revision", "distribution": "id", "grade": {"success": False}}

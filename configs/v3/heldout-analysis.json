@@ -1,0 +1,16 @@
+{
+  "runs": {
+    "upstream17": "results/v3/heldout/upstream-17b/tool_shot",
+    "sft17": "results/v3/heldout/sft-17b/tool_shot",
+    "upstream4": "results/v3/heldout/upstream-4b/tool_shot",
+    "continued17": "results/v3/heldout/continued-17b/tool_shot",
+    "grpo17": "results/v3/heldout/grpo-17b/tool_shot"
+  },
+  "comparisons": [
+    { "after": "sft17", "before": "upstream17" },
+    { "after": "sft17", "before": "upstream4" },
+    { "after": "grpo17", "before": "continued17" },
+    { "after": "continued17", "before": "sft17" },
+    { "after": "grpo17", "before": "sft17" }
+  ]
+}

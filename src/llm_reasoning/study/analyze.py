@@ -54,9 +54,12 @@ def regrade(settings: dict, trials: Sequence[dict]) -> int:
     legacy_plans = v1_plans(benchmark, split) if tools and isinstance(benchmark, Benchmark) else {}
     count = 0
     for trial in trials:
+        task = tasks[trial["id"]]
+        metadata = (task.family, task.group, getattr(task, "distribution", "v1"))
+        if metadata != (trial["family"], trial["group"], trial["distribution"]):
+            raise ValueError(f"Saved trial stratum disagrees with the benchmark for {task.id}.")
         if "infrastructure_error" in trial:
             continue
-        task = tasks[trial["id"]]
         raw_generations = trial["generations"]
         turns = trial["attempt"]["turns"]
         for raw, turn in zip(raw_generations, turns, strict=True):
