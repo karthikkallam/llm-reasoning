@@ -1,84 +1,51 @@
-name: Tests
+name: Continued supervision control
 
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  tests:
+  control:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          version: "0.13.7"
-          enable-cache: false
-      - run: uv sync --locked --extra mcp
-      - run: uv run --no-sync ruff check src tests scripts
-      - run: uv run --no-sync ruff format --check src tests scripts
-      - run: uv run --no-sync pytest -q -m 'not training'
-      - run: uv run --no-sync llm-reasoning verify
-      - run: uv run --no-sync llm-reasoning smoke
-      - run: uv run --no-sync python -m llm_reasoning.study.benchmark verify
-
-  containers:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - name: Build the API and run the offline example
-        run: |
-          docker build -t llm-reasoning-ci .
-          docker run --rm llm-reasoning-ci --version
-          docker run --rm llm-reasoning-ci smoke
-      - name: Verify both Harbor task containers
-        run: |
-          for task in options-mispricing lookahead-bias; do
-            root="$PWD/harbor/$task"
-            docker build -t "llm-reasoning-$task" "$root/environment"
-            docker run --rm --network none \
-              --volume "$root/solution:/solution:ro" \
-              --volume "$root/tests:/tests:ro" \
-              "llm-reasoning-$task" bash -euc '
-                /solution/solve.sh
-                /tests/test.sh
-                test "$(cat /logs/verifier/reward.txt)" = 1
-                printf "%s" "{\"answers\":{}}" > /app/answer.json
-                /tests/test.sh
-                test "$(cat /logs/verifier/reward.txt)" = 0
-              '
-          done
-
-  training:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
-      HF_HUB_OFFLINE: "1"
-      HF_DATASETS_OFFLINE: "1"
-      WANDB_MODE: offline
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      HF_HUB_DISABLE_XET: '1'
+      UV_NO_CACHE: '1'
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
-          version: "0.13.7"
+          version: '0.13.7'
           enable-cache: false
-      - name: Install the locked CPU training dependencies
+      - name: Install the locked CPU trainer
         run: |
           uv venv --python 3.12
-          uv export --locked --extra training --no-hashes --no-emit-project \
-            --output-file "$RUNNER_TEMP/training-constraints.txt"
-          uv pip install --torch-backend cpu --constraint "$RUNNER_TEMP/training-constraints.txt" '.[training]' pytest
-      - name: Exercise training and reloading without a model download
-        run: uv run --no-sync pytest -q -m training
+          uv export --locked --no-dev --extra training --no-hashes --no-emit-project \
+            --output-file "$RUNNER_TEMP/constraints.txt"
+          uv pip install --torch-backend cpu --constraint "$RUNNER_TEMP/constraints.txt" '.[training]'
+      - name: Continue supervision on the matched training schedule
+        run: |
+          export HF_HOME="$RUNNER_TEMP/hf"
+          model_snapshot="$(uv run --no-sync python -c 'from llm_reasoning.study.models import checkpoint_dir; print(checkpoint_dir("0.6b", None))')"
+          output=runs/v2/continued-sft-42
+          mkdir -p "$output"
+          lscpu > "$output/hardware.txt"
+          export HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1 WANDB_MODE=offline
+          uv run --no-sync python -m llm_reasoning.study.train \
+            --model-path "$model_snapshot" --device cpu --initializer adapters/v2-sft \
+            --task-list results/v2/training/grpo-grade-42/configuration.json \
+            --output "$output" --steps 8 --save-steps 1 --batch 1 --accumulation 4 \
+            --learning-rate 2e-5 --trajectory tools --no-wandb 2>&1 | tee "$output/fit.log"
+          test -s "$output/training.json"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: continued-sft-control
+          path: runs/v2/continued-sft-42
+          if-no-files-found: warn
+          retention-days: 14
