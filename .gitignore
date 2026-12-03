@@ -16,4 +16,5 @@ wandb/
 models/
 jobs/
 *.safetensors
+!adapters/*/adapter_model.safetensors
 *.pt
