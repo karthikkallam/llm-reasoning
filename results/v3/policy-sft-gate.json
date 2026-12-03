@@ -1,0 +1,10 @@
+{
+  "condition": "tools",
+  "minimum_sft_exact": 16,
+  "panel": "configs/v3/validation-panel.json",
+  "reward_probe_required": true,
+  "selected_sft_exact": 95,
+  "sft_passed": true,
+  "training_candidates": "configs/v3/sft-selection.json",
+  "upstream_exact": 11
+}

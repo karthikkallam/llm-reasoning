@@ -1,0 +1,39 @@
+{
+  "benchmark_sha256": "ce60c386c94d2d1148a4edd1ab41ff63e9592c08687bebb8570a9fad7f796193",
+  "tasks": 16,
+  "lengths": {
+    "audit": [
+      159,
+      160
+    ],
+    "exposure": [
+      378,
+      362
+    ],
+    "hypothesis": [
+      486,
+      494
+    ],
+    "lookahead": [
+      232,
+      426
+    ],
+    "options": [
+      299,
+      315
+    ],
+    "revision": [
+      335,
+      348
+    ],
+    "sharpe": [
+      348,
+      391
+    ],
+    "volatility": [
+      262,
+      272
+    ]
+  },
+  "max_verified_length": 494
+}

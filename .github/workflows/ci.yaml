@@ -29,6 +29,14 @@ jobs:
       - run: uv run --no-sync llm-reasoning smoke
       - run: uv run --no-sync python -m llm_reasoning.study.benchmark verify
       - run: uv run --no-sync llm-reasoning verify --data data/v3
+      - name: Regrade the archived V3 validation runs
+        run: |
+          for analysis in pilot validation; do
+            uv run --no-sync python -m llm_reasoning.study.analyze \
+              --manifest "configs/v3/$analysis-analysis.json" \
+              --output "$RUNNER_TEMP/$analysis-summary.json"
+            cmp "results/v3/$analysis-summary.json" "$RUNNER_TEMP/$analysis-summary.json"
+          done
 
   containers:
     runs-on: ubuntu-24.04
@@ -83,3 +91,5 @@ jobs:
           uv pip install --torch-backend cpu --constraint "$RUNNER_TEMP/training-constraints.txt" '.[training]' pytest
       - name: Exercise training and reloading without a model download
         run: uv run --no-sync pytest -q -m training
+      - name: Verify the Hugging Face dataset package offline
+        run: uv run --no-sync python scripts/package_v3_dataset.py --output "$RUNNER_TEMP/v3-dataset"

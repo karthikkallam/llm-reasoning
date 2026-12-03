@@ -41,11 +41,14 @@ One pass over 1,536 training cases used 38.4% of the original training set. The 
 
 | Training cases seen | Updates | Exact solves | Correct fields | Median seconds |
 | ---: | ---: | ---: | ---: | ---: |
+| 0 (upstream) | 0 | 11/128 | 53/384 | 3.89 |
 | 512 | 128 | 75/128 | 297/384 | 5.81 |
 | 1,024 | 256 | 90/128 | 322/384 | 5.60 |
 | 1,536 | 384 | 95/128 | 329/384 | 6.10 |
 
 These are successive portions of one shuffled training epoch. The last checkpoint led on the predeclared accuracy ranking and submitted all 128 answers in the required format. It passed 127 of 128 dependent values from correct prior observations. The largest remaining family-level gaps were audits, hedges and option pricing, with 6, 5 and 8 solves out of 16. The saved checkpoint includes the optimizer and random state alongside the adapter. [Validation selection](../../configs/v3/sft-selection.json), [Archive receipt](../../results/v3/sft-tools-1536-42/resume-archive.json)
+
+Against upstream on the same CUDA panel, step 384 gained 84 exact solutions and lost zero. The paired difference was 65.625 percentage points with a 95% interval from 58.594 to 71.875 points. End-to-end throughput was 7.23 exact solutions per minute for the adapter and 1.33 for upstream, using the summed episode time. This panel was used for checkpoint selection. It also met the condition for a separate rollout diversity probe before policy training. [Regraded validation](../../results/v3/validation-summary.json), [Supervised gate](../../results/v3/policy-sft-gate.json)
 
 ## Reproduce the pilot analysis
 
