@@ -1,0 +1,49 @@
+# Scaling supervised tool use on Qwen3
+
+The previous study found that a small adapter could call the right calculator and still fail to submit the right answer. This study tests whether more supervised trajectories help a larger model complete the whole workflow. We compare Qwen3-1.7B at several training exposures, test a larger upstream Qwen checkpoint under the same agent, and audit the points where information is lost. [V2 study](../v2/report.md), [Qwen3 technical report](https://arxiv.org/abs/2505.09388)
+
+## Task design and evaluation
+
+The training and validation corpora contain 4,000 and 400 unchanged V2 tasks. The new holdout contains 800 tasks from a different generator seed. In each family, half the test cases follow the training workflow with new values, and half change a rule or input representation. The fixed primary panel includes 32 cases in each family and regime. The reference calculation, expected procedure and model prompt are stored separately. The verifier checks file hashes and independently recalculates reference answers. [Holdout card](../../data/v3/README.md), [Frozen protocol](protocol.md)
+
+Every episode has at most four model turns, three calculator calls and 640 generated tokens. Qwen3 uses its non-thinking chat template. A strict solution includes every required field with the correct type and value. A diagnostic parser can recover an unambiguous answer from surrounding prose. We report it separately because it changes the submission contract. A model can also receive credit for exact answers obtained by an equivalent alternative computation.
+
+The trace audit checks argument values independently of the calculator's validity check. For a dependent call, it checks whether the previous observation had been shown to the model before the later call was generated. Calls emitted together can execute sequentially without the later call having read the earlier result. A second check distinguishes carrying a value forward faithfully from carrying the correct value. A final-answer check applies the task's units to actual observations and measures whether the answer agrees with both the observation and the reference. We reconstruct submissions and replay saved tool invocations before summarizing them. [Workflow scorer](../../src/llm_reasoning/study/workflow.py), [Trace audit](../../src/llm_reasoning/study/analyze.py)
+
+Paired intervals draw 10,000 task resamples within family and distribution. The exact matched-pair test uses the two counts of discordant tasks and reports a two-sided conditional p-value. These calculations estimate variation across tasks for a fixed pair of checkpoints. Choosing a recipe with the 32-task pilot makes its contrasts exploratory. [Bootstrap methods](https://doi.org/10.1214/aos/1176344552), [Matched binary tests](https://doi.org/10.1186/1471-2288-13-91)
+
+## Supervision pilot
+
+The standard and grounded adapters used the same 64 training cases, MPS device, rank-16 LoRA across linear layers, learning rate and seed. Standard supervision includes calls, their observed results in context, and the verified answer. The grounded treatment adds short notes about units and previous observations, uses validated rounded answer targets, and places loss on just the final answer in a quarter of the trajectories. The remaining context tokens are masked from the supervised loss. [LoRA](https://arxiv.org/abs/2106.09685), [Training code](../../src/llm_reasoning/study/train.py)
+
+| Qwen3-1.7B configuration | Exact solves | Strict submissions | Correct fields | Correct arguments | Correct-source handoffs | Median seconds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Upstream | 3/32 | 3/32 | 9/96 | 201/522 | 15/32 | 15.72 |
+| Standard SFT | 12/32 | 31/32 | 54/96 | 429/522 | 26/32 | 16.91 |
+| Grounded SFT | 6/32 | 15/32 | 23/96 | 191/522 | 12/32 | 26.07 |
+
+The standard adapter gained ten solves and lost one relative to upstream, a difference of 28.125 points with a paired interval of 15.625 to 40.625 points. Four pilot families had no exact solutions after the standard fit. The increase in strict submissions explains part of the difference, and the argument and handoff scores show a change before submission. The grounded recipe combined three interventions and solved fewer tasks than standard supervision. Its score leaves the individual contribution of each intervention unresolved. [Pilot summary and raw traces](../../results/v3/pilot-summary.json)
+
+![Exact solves, correct fields, and correct handoffs for three matched configurations](../../results/v3/figures/supervision-pilot.png)
+
+In `validation-options-004`, the standard adapter estimated volatility from the closing prices correctly. It carried that value into pricing, used 0.102413 years instead of 38/365 years, and converted the resulting price to cents correctly. The reported price and edge were wrong. In `validation-audit-019`, the submitted dispersion matched the correct observation while the reported pass flag was wrong. These errors occur at different points in the workflow. [Validation traces](../../results/v3/validation/pilot-tools-42/tools)
+
+## Compute pilots
+
+The two-update MPS fit took 26.18 optimizer seconds with a peak host process footprint of 10,275,606,536 bytes. The same checkpoint size fit two grounded rank-16 updates on an RTX 4090 in 3.009 optimizer seconds and 20.562 seconds including initialization and saving. One-second CUDA samples peaked at 4,904 MiB of device memory. The profiles use different LoRA ranks and sample batches, so the timings establish feasibility on each device. A Linux CPU pilot reproduced its final adapter hash exactly when resumed from the first update. The later CPU evaluation ran out of its 40-minute runner allocation after completing eight upstream episodes. [Hardware and timing records](../../results/v3), [Experiment ledger](progress.md)
+
+## Reproduce the pilot analysis
+
+```sh
+uv sync --locked
+uv run --no-sync llm-reasoning verify --data data/v3
+uv run --no-sync python -m llm_reasoning.study.analyze \
+  --manifest configs/v3/pilot-analysis.json --output /tmp/llm-reasoning-v3-pilot.json
+cmp results/v3/pilot-summary.json /tmp/llm-reasoning-v3-pilot.json
+```
+
+Run `uv sync --locked --extra training` to enable model fitting or dataset packaging. The Hub-ready package command reads both frozen manifests and verifies all three JSONL splits with Hugging Face Datasets offline.
+
+```sh
+uv run --no-sync python scripts/package_v3_dataset.py --output /tmp/llm-reasoning-v3-dataset
+```
