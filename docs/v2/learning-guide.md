@@ -59,6 +59,8 @@ The semantic arm extends reward for incomplete tasks using argument and step agr
 
 The KL arm uses a frozen copy of the supervised adapter as the reference. This penalizes policy drift toward high-reward but unhelpful behavior. A uniform group still provides zero task advantage. Continued SFT gives a control for simply applying more updates from the same initialization.
 
+Under a binary reward and independent draws, the probability of a tied group of size $K$ is $p^K + (1-p)^K$ for success probability $p$. More samples help most when the policy sometimes solves the task and sometimes fails. The monitored training policy is stochastic, and real rewards include partial credit, so the empirical tie rate is measured from the rollouts.
+
 Consider a group with rewards 0.1, 0.1, 0.2 and 1.0. Its mean is 0.35. With sample-standard-deviation scaling, the advantages are approximately −0.57, −0.57, −0.34 and +1.49 before token and batch normalization. The four scores determine their meaning within this group. If all four get 0.1, the centered rewards and the policy-gradient contribution from those scores vanish.
 
 ## Interpret the comparisons

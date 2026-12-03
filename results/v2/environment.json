@@ -1,0 +1,20 @@
+{
+  "cuda_available": false,
+  "dependencies": {
+    "datasets": "4.8.5",
+    "lm-format-enforcer": "0.11.3",
+    "numpy": "2.5.5",
+    "peft": "0.22.0",
+    "pydantic": "2.14.4",
+    "scipy": "1.18.1",
+    "torch": "2.15.0",
+    "transformers": "5.24.1",
+    "trl": "1.18.0"
+  },
+  "logical_cpus": 12,
+  "machine": "Apple M2 Pro",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "python": "3.12.14",
+  "training_device": "mps",
+  "unified_memory_gib": 16
+}

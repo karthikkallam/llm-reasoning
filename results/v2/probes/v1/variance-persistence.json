@@ -1,0 +1,38 @@
+{
+  "default": {
+    "grade_only": {
+      "prompts": 8,
+      "varied_both": 3,
+      "varied_first4": 4,
+      "varied_first_only": 1,
+      "varied_last4": 3,
+      "varied_last_only": 0
+    },
+    "semantic": {
+      "prompts": 8,
+      "varied_both": 3,
+      "varied_first4": 4,
+      "varied_first_only": 1,
+      "varied_last4": 3,
+      "varied_last_only": 0
+    }
+  },
+  "wide": {
+    "grade_only": {
+      "prompts": 8,
+      "varied_both": 4,
+      "varied_first4": 5,
+      "varied_first_only": 1,
+      "varied_last4": 4,
+      "varied_last_only": 0
+    },
+    "semantic": {
+      "prompts": 8,
+      "varied_both": 4,
+      "varied_first4": 5,
+      "varied_first_only": 1,
+      "varied_last4": 4,
+      "varied_last_only": 0
+    }
+  }
+}
