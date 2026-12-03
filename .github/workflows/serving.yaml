@@ -31,7 +31,11 @@ jobs:
           version: "0.13.7"
           enable-cache: false
       - name: Prepare the export environment
-        run: uv sync --locked --no-dev --extra training
+        run: |
+          uv venv --python 3.12
+          uv export --locked --no-dev --extra training --no-hashes --no-emit-project \
+            --output-file "$RUNNER_TEMP/quantlab-constraints.txt"
+          uv pip install --torch-backend cpu --constraint "$RUNNER_TEMP/quantlab-constraints.txt" '.[training]'
       - name: Merge the trained adapter
         run: uv run --no-sync quantlab export-model --adapter "adapters/$QUANTLAB_ADAPTER" --output models/quantlab
       - name: Start the model and API

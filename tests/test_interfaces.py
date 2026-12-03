@@ -1,9 +1,12 @@
 import asyncio
+import json
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from quantlab.agent import BackendError, Generation
+from quantlab.backends import VLLMBackend
 from quantlab.dataset import Benchmark
 from quantlab.evaluation import evaluate, few_shot_examples, shots_for, summarize
 from quantlab.serving import create_app
@@ -72,6 +75,55 @@ def test_evaluation_restarts_from_completed_trials_and_summarizes(tmp_path):
 
 def test_offline_example():
     assert offline_example()["solved"]
+
+
+def test_vllm_uses_the_served_model_and_normalizes_tool_calls():
+    def respond(request):
+        assert request.url.path == "/v1/chat/completions"
+        body = json.loads(request.content)
+        assert body["model"] == "quantlab-model"
+        assert body["chat_template_kwargs"] == {"enable_thinking": False}
+        assert body["parallel_tool_calls"] is False
+        assert body["max_tokens"] == 64
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "message": {
+                            "content": None,
+                            "tool_calls": [
+                                {
+                                    "id": "the-call",
+                                    "function": {
+                                        "name": "submit_answer",
+                                        "arguments": '{"answers":{"volatility":0.123}}',
+                                    },
+                                }
+                            ],
+                        },
+                    }
+                ],
+                "usage": {"completion_tokens": 26},
+            },
+        )
+
+    backend = VLLMBackend("http://model:8000/v1", "quantlab-model")
+    backend.close()
+    backend._client = httpx.Client(
+        base_url="http://model:8000/v1/", transport=httpx.MockTransport(respond)
+    )
+    try:
+        generation = backend.generate(
+            [{"role": "user", "content": "Return the volatility."}],
+            [{"type": "function", "function": {"name": "submit_answer"}}],
+            64,
+            42,
+        )
+    finally:
+        backend.close()
+    assert generation.tokens == 26
+    assert generation.calls[0].name == "submit_answer"
 
 
 def test_few_shot_examples_cannot_repeat_the_current_task():
