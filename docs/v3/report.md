@@ -50,6 +50,8 @@ These are successive portions of one shuffled training epoch. The last checkpoin
 
 Against upstream on the same CUDA panel, step 384 gained 84 exact solutions and lost zero. The paired difference was 65.625 percentage points with a 95% interval from 58.594 to 71.875 points. End-to-end throughput was 7.23 exact solutions per minute for the adapter and 1.33 for upstream, using the summed episode time. This panel was used for checkpoint selection. It also met the condition for a separate rollout diversity probe before policy training. [Regraded validation](../../results/v3/validation-summary.json), [Supervised gate](../../results/v3/policy-sft-gate.json)
 
+The second training seed reached 91/128 exact and 323/384 correct fields with the same 1,536 cases and settings. Compared with the selected seed, it gained zero tasks and lost four. The exact matched-pair p-value was 0.125. This measures repeatability on the selection panel for two training seeds. [Replication training receipt](../../results/v3/sft-tools-1536-77), [Matched validation](../../results/v3/validation-summary.json)
+
 ## Reproduce the pilot analysis
 
 ```sh

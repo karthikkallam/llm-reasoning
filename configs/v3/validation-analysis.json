@@ -3,13 +3,16 @@
     "upstream": "results/v3/validation/cuda-upstream-17b-42/tools",
     "step128": "results/v3/validation/cuda-sft-128-42/tools",
     "step256": "results/v3/validation/cuda-sft-256-42/tools",
-    "step384": "results/v3/validation/cuda-sft-384-42/tools"
+    "step384": "results/v3/validation/cuda-sft-384-42/tools",
+    "step384_replica": "results/v3/validation/cuda-sft-384-77/tools"
   },
   "comparisons": [
     { "after": "step128", "before": "upstream" },
     { "after": "step256", "before": "upstream" },
     { "after": "step384", "before": "upstream" },
     { "after": "step256", "before": "step128" },
-    { "after": "step384", "before": "step256" }
+    { "after": "step384", "before": "step256" },
+    { "after": "step384_replica", "before": "upstream" },
+    { "after": "step384_replica", "before": "step384" }
   ]
 }
