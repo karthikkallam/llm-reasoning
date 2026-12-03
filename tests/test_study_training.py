@@ -208,13 +208,13 @@ def test_rollout_tool_contract_and_state_match_inference():
     assert left.episode.invocations == right.episode.invocations == []
 
 
-def test_hugging_face_reads_v2_public_splits_offline():
+def test_hugging_face_reads_v2_public_splits_offline(tmp_path):
     datasets = pytest.importorskip("datasets")
     from pathlib import Path
 
     root = Path("data/v2").resolve()
     files = {split: str(root / f"{split}.jsonl") for split in ("train", "validation", "test")}
-    splits = datasets.load_dataset("json", data_files=files)
+    splits = datasets.load_dataset("json", data_files=files, cache_dir=tmp_path)
     assert {split: len(rows) for split, rows in splits.items()} == {
         "train": 4000,
         "validation": 400,
