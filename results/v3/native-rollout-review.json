@@ -1,0 +1,55 @@
+{
+  "runs": {
+    "grpo-curriculum-42": {
+      "recorded_rollouts": 32,
+      "solved_with_refusals": 0,
+      "tool_limit_refusals": 4
+    },
+    "grpo-grade-42": {
+      "recorded_rollouts": 32,
+      "solved_with_refusals": 0,
+      "tool_limit_refusals": 0
+    },
+    "grpo-kl-42": {
+      "recorded_rollouts": 32,
+      "solved_with_refusals": 0,
+      "tool_limit_refusals": 0
+    },
+    "grpo-kl-77": {
+      "recorded_rollouts": 32,
+      "solved_with_refusals": 0,
+      "tool_limit_refusals": 0
+    },
+    "grpo-long-42": {
+      "recorded_rollouts": 64,
+      "solved_with_refusals": 0,
+      "tool_limit_refusals": 3
+    },
+    "grpo-pilot-kl": {
+      "recorded_rollouts": 8,
+      "solved_with_refusals": 0,
+      "tool_limit_refusals": 0
+    },
+    "grpo-semantic-42": {
+      "recorded_rollouts": 32,
+      "solved_with_refusals": 0,
+      "tool_limit_refusals": 0
+    },
+    "grpo-wide-42": {
+      "recorded_rollouts": 8,
+      "solved_with_refusals": 0,
+      "tool_limit_refusals": 0
+    },
+    "grpo-wide-pilot": {
+      "recorded_rollouts": 16,
+      "solved_with_refusals": 0,
+      "tool_limit_refusals": 0
+    }
+  },
+  "source": "results/v2/training",
+  "totals": {
+    "recorded_rollouts": 256,
+    "solved_with_refusals": 0,
+    "tool_limit_refusals": 7
+  }
+}

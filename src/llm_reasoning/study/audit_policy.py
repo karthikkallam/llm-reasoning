@@ -11,7 +11,7 @@ from ..grading import Grade, parse_answer
 from ..tools import SUBMIT, Invocation
 from .benchmark import ROOT, StudyBenchmark, _same_observation
 from .evaluate import plan_from_events
-from .rewards import invalid_calls, reward
+from .rewards import native_invalid_calls, reward
 from .trace import call_metrics, independently_grade
 from .workflow import rollout_call_turns, workflow_metrics
 
@@ -83,10 +83,8 @@ def audit(benchmark: StudyBenchmark, directory: Path) -> dict:
             semantic = call_metrics(plan, events)
             if semantic != row["semantic"]:
                 raise ValueError(f"Call argument audit differs at step {step} / {task_id}.")
-            invalid = invalid_calls(events) + sum(
-                message.get("role") == "tool"
-                and str(message.get("content", "")).startswith("{'error':")
-                for message in messages
+            invalid = native_invalid_calls(
+                events, messages, penalize_refusals=settings.get("workflow_reward", False)
             )
             ordinary = reward(grade, invalid)
             shaped = reward(grade, invalid, semantic)

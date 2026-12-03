@@ -19,7 +19,7 @@ from .environment import StudyEnvironment
 from .evaluate import CONDITIONS, plan_from_events
 from .models import CHECKPOINTS, checkpoint_dir
 from .probe import SETTINGS
-from .rewards import invalid_calls, reward
+from .rewards import native_invalid_calls, reward
 from .trace import call_metrics
 from .train import (
     _load_policy,
@@ -136,10 +136,8 @@ def train(
                 except (ValueError, RecursionError):
                     pass
             grade = grade_answer(episode.task, refs[task_id], answer)
-            invalid = invalid_calls(episode.invocations) + sum(
-                message.get("role") == "tool"
-                and str(message.get("content", "")).startswith("{'error':")
-                for message in completion
+            invalid = native_invalid_calls(
+                episode.invocations, completion, penalize_refusals=settings.workflow_reward
             )
             semantic = call_metrics(plans[task_id], episode.invocations)
             grade_only = reward(grade, invalid)

@@ -11,7 +11,7 @@ from llm_reasoning.study.benchmark import StudyBenchmark
 from llm_reasoning.study.calculators import STUDY_SCHEMAS
 from llm_reasoning.study.environment import StudyEnvironment
 from llm_reasoning.study.evaluate import CONDITIONS, feed_recovery
-from llm_reasoning.study.rewards import invalid_calls
+from llm_reasoning.study.rewards import invalid_calls, native_invalid_calls
 from llm_reasoning.study.supervision import encode_supervision
 from llm_reasoning.training import TrainingRun
 
@@ -229,6 +229,12 @@ def test_rollout_tool_contract_and_state_match_inference():
     assert right.episode.invocations == []
     assert invalid_calls(left.episode.invocations) == 0
     assert feed_recovery(left.episode.invocations)["recovered"]
+    call = plan.events[0].call
+    overflow = methods[call.name](**json.loads(call.arguments))
+    assert json.loads(overflow)["error"] == "tool_limit"
+    messages = [{"role": "tool", "content": overflow}]
+    assert native_invalid_calls(left.episode.invocations, messages) == 0
+    assert native_invalid_calls(left.episode.invocations, messages, penalize_refusals=True) == 1
     left.reset(task.id)
     assert left.episode.invocations == right.episode.invocations == []
 

@@ -1,0 +1,13 @@
+{
+  "adapter_sha256": "b433100f54ed47bf69ff38816da4b64262939b81cc2f59ce932d4b01310c399b",
+  "archive_bytes": 195423307,
+  "archive_sha256": "f446d63c58b49e3ea057a09ac5c3ab9fbbee42858f813051c8d006734c58e9eb",
+  "included_state": [
+    "checkpoint-384/adapter_model.safetensors",
+    "checkpoint-384/optimizer.pt",
+    "checkpoint-384/rng_state.pth",
+    "checkpoint-384/scheduler.pt",
+    "checkpoint-384/trainer_state.json"
+  ],
+  "optimizer_step": 384
+}

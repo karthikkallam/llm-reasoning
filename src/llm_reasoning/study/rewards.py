@@ -19,6 +19,19 @@ def invalid_calls(events: Sequence[Invocation]) -> int:
     )
 
 
+def native_invalid_calls(
+    events: Sequence[Invocation], messages: Sequence[dict], *, penalize_refusals: bool = False
+) -> int:
+    responses = (
+        str(message.get("content", "")) for message in messages if message.get("role") == "tool"
+    )
+    return invalid_calls(events) + sum(
+        response.startswith("{'error':")
+        or (penalize_refusals and response.startswith('{"ok":false,"error":"tool_limit",'))
+        for response in responses
+    )
+
+
 def reward(
     grade: Grade, invalid: int, semantic: dict | None = None, workflow: dict | None = None
 ) -> float:

@@ -39,7 +39,13 @@ The two-update MPS fit took 26.18 optimizer seconds with a peak host process foo
 
 One pass over 1,536 training cases used 38.4% of the original training set. The fit used rank-16 LoRA with 17,432,576 trainable parameters, batch size one and four microbatches per update. The 384 updates processed 3,544,116 input tokens, of which 330,371 were supervised targets. End-to-end fit time was 532.432 seconds, equivalent to about $0.13 at the recorded $0.89 hourly GPU rate. Peak sampled GPU memory was 4,940 MiB. The resource record keeps bootstrap time and evaluation outside this direct fit estimate. [Training and resource record](../../results/v3/sft-tools-1536-42)
 
-On the 128-task validation panel the last checkpoint solved 95 tasks, with 329 correct fields and 128 strict submissions. It passed 127 of 128 dependent values from correct prior observations. The largest remaining family-level gaps were audits, hedges and option pricing, with 6, 5 and 8 solves out of 16. [Validation traces](../../results/v3/validation/cuda-sft-384-42/tools)
+| Training cases seen | Updates | Exact solves | Correct fields | Median seconds |
+| ---: | ---: | ---: | ---: | ---: |
+| 512 | 128 | 75/128 | 297/384 | 5.81 |
+| 1,024 | 256 | 90/128 | 322/384 | 5.60 |
+| 1,536 | 384 | 95/128 | 329/384 | 6.10 |
+
+These are successive portions of one shuffled training epoch. The last checkpoint led on the predeclared accuracy ranking and submitted all 128 answers in the required format. It passed 127 of 128 dependent values from correct prior observations. The largest remaining family-level gaps were audits, hedges and option pricing, with 6, 5 and 8 solves out of 16. The saved checkpoint includes the optimizer and random state alongside the adapter. [Validation selection](../../configs/v3/sft-selection.json), [Archive receipt](../../results/v3/sft-tools-1536-42/resume-archive.json)
 
 ## Reproduce the pilot analysis
 

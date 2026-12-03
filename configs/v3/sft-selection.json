@@ -1,0 +1,42 @@
+{
+  "candidates": [
+    {
+      "adapter_sha256": "59649c122a6517e719b1b7c01ccbe9657407997181eb3350d233417d9fbe7396",
+      "correct_fields": 297,
+      "exact_solutions": 75,
+      "median_seconds": 5.80801574094221,
+      "optimizer_steps": 128,
+      "training_examples_seen": 512,
+      "validation_trace": "results/v3/validation/cuda-sft-128-42/tools"
+    },
+    {
+      "adapter_sha256": "a1bed8c293d05be203711e9cd5f6593bb4b23f91fb1ae356b22d08a32dfe64ee",
+      "correct_fields": 322,
+      "exact_solutions": 90,
+      "median_seconds": 5.595123626990244,
+      "optimizer_steps": 256,
+      "training_examples_seen": 1024,
+      "validation_trace": "results/v3/validation/cuda-sft-256-42/tools"
+    },
+    {
+      "adapter_sha256": "b433100f54ed47bf69ff38816da4b64262939b81cc2f59ce932d4b01310c399b",
+      "correct_fields": 329,
+      "exact_solutions": 95,
+      "median_seconds": 6.102683794568293,
+      "optimizer_steps": 384,
+      "training_examples_seen": 1536,
+      "validation_trace": "results/v3/validation/cuda-sft-384-42/tools"
+    }
+  ],
+  "condition": "tools",
+  "dataset_sha256": "ce60c386c94d2d1148a4edd1ab41ff63e9592c08687bebb8570a9fad7f796193",
+  "ranking": [
+    "exact_solutions",
+    "correct_fields",
+    "lowest_median_seconds"
+  ],
+  "selected_adapter_sha256": "b433100f54ed47bf69ff38816da4b64262939b81cc2f59ce932d4b01310c399b",
+  "selected_optimizer_steps": 384,
+  "training_seed": 42,
+  "validation_panel": "configs/v3/validation-panel.json"
+}
