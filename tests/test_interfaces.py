@@ -1,0 +1,95 @@
+import asyncio
+
+import pytest
+from fastapi.testclient import TestClient
+
+from quantlab.agent import BackendError, Generation
+from quantlab.dataset import Benchmark
+from quantlab.evaluation import evaluate, summarize
+from quantlab.serving import create_app
+from quantlab.smoke import offline_example
+
+
+class ZeroVolatility:
+    def generate(self, messages, tools, max_tokens, seed):
+        assert messages[0]["role"] == "system"
+        return Generation(content='{"answers":{"volatility":0}}', tokens=12)
+
+
+def test_api_lookup_solve_and_score():
+    benchmark = Benchmark()
+    task_id = "test-volatility-000"
+    client = TestClient(create_app(benchmark, ZeroVolatility()))
+    health = client.get("/healthz")
+    assert health.status_code == 200
+    assert health.json()["dataset_sha256"] == benchmark.fingerprint
+    response = client.get(f"/v1/tasks/{task_id}")
+    assert response.status_code == 200
+    assert set(response.json()) == {"id", "family", "fields", "prompt"}
+    assert client.get("/v1/tasks/test-volatility-999").status_code == 404
+    attempt = client.post("/v1/solve", json={"task_id": task_id, "mode": "zero"})
+    assert attempt.status_code == 200
+    assert attempt.json()["answer"] == {"answers": {"volatility": 0}}
+    grade = client.post(
+        "/v1/score",
+        json={
+            "task_id": task_id,
+            "answer": {"answers": benchmark.references("test")[task_id].answers},
+        },
+    )
+    assert grade.status_code == 200
+    assert grade.json()["success"]
+    assert client.post("/v1/solve", json={"task_id": task_id, "mode": "invalid"}).status_code == 422
+
+
+def test_api_maps_backend_errors():
+    class Unavailable:
+        def generate(self, messages, tools, max_tokens, seed):
+            raise BackendError("Timed out.")
+
+    client = TestClient(create_app(Benchmark(), Unavailable()))
+    assert client.post("/v1/solve", json={"task_id": "test-volatility-000"}).status_code == 502
+
+
+def test_evaluation_restarts_from_completed_trials_and_summarizes(tmp_path):
+    kwargs = {"split": "test", "per_family": 1, "seed": 42, "backend_info": {"name": "fixture"}}
+    benchmark = Benchmark()
+    evaluate(benchmark, tmp_path, "base_zero", ZeroVolatility, **kwargs)
+
+    def should_not_load():
+        pytest.fail("A completed evaluation should not reload its model.")
+
+    evaluate(benchmark, tmp_path, "base_zero", should_not_load, **kwargs)
+    evaluate(benchmark, tmp_path, "base_tools", ZeroVolatility, **kwargs)
+    report = summarize(tmp_path)
+    assert report["conditions"]["base_zero"]["overall"]["scored"] == 8
+    comparison = report["comparisons"]["tool_access"]
+    assert comparison["pairs"] == 8
+    assert comparison["interval_95"] == [0, 0]
+    with pytest.raises(ValueError, match="different settings"):
+        evaluate(benchmark, tmp_path, "base_zero", ZeroVolatility, **(kwargs | {"seed": 7}))
+
+
+def test_offline_example():
+    assert offline_example()["solved"]
+
+
+def test_mcp_registers_only_stateless_tools():
+    pytest.importorskip("mcp")
+    from quantlab.mcp_server import create_server
+    from quantlab.tools import ANALYTICAL_TOOLS
+
+    async def run():
+        server = create_server()
+        tools = await server.list_tools()
+        assert {tool.name for tool in tools} == ANALYTICAL_TOOLS.keys()
+        result = await server.call_tool(
+            "calculate_volatility",
+            {
+                "arguments": {"prices": [100, 100, 110], "periods_per_year": 2},
+            },
+        )
+        assert "volatility" in str(result)
+        assert "true" in str(result).lower()
+
+    asyncio.run(run())
