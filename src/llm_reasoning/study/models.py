@@ -211,13 +211,14 @@ class StudyBackend:
         if weight_int8:
             if adapter is not None:
                 self.model = self.model.merge_and_unload(safe_merge=True)
-            if not torch.backends.quantized.supported_engines:
+            engines = [
+                name for name in torch.backends.quantized.supported_engines if name != "none"
+            ]
+            if not engines:
                 raise ValueError("This PyTorch build has no quantized CPU engine.")
             engine = torch.backends.quantized.engine
             if engine == "none":
-                engine = next(
-                    name for name in torch.backends.quantized.supported_engines if name != "none"
-                )
+                engine = engines[0]
                 torch.backends.quantized.engine = engine
             self.model = torch.ao.quantization.quantize_dynamic(
                 self.model,

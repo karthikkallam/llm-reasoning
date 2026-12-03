@@ -48,7 +48,7 @@ jobs:
             echo "SMOKE_TASK=test-lookahead-000" >> "$GITHUB_ENV"
           fi
       - name: Start the model and API
-        run: docker compose up --build --wait --wait-timeout 360
+        run: docker compose up --build --wait --wait-timeout 540
       - name: Solve and score one request over HTTP
         run: |
           mkdir -p runs/serving

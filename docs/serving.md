@@ -1,15 +1,16 @@
 # Serving and measuring a checkpoint
 
-Set up the [training environment](../README.md#reproduce-the-study), then export either trained adapter. The export stores a merged bfloat16 checkpoint and the tokenizer on disk. Compose uses the directory as a read-only mount.
+Install the training extra and export a trained adapter. The export stores a merged bfloat16 checkpoint and its tokenizer. Compose mounts the export directory read-only.
 
 ```sh
+uv sync --locked --extra training
 uv run --no-sync llm-reasoning --version
 uv run --no-sync llm-reasoning export-model \
   --adapter adapters/grpo --output models/llm-reasoning
 docker compose up --build --wait
 ```
 
-The default image is vLLM's Linux x86-64 CPU build. On a host with the NVIDIA container runtime, use the CUDA override.
+The default image is vLLM's Linux x86-64 CPU build. Compose uses eager execution to keep startup practical on a small CPU host. On a host with the NVIDIA container runtime, use the CUDA override. [vLLM server options](https://docs.vllm.ai/en/v0.33.0/cli/serve/)
 
 ```sh
 export COMPOSE_FILE=compose.yaml:compose.cuda.yaml

@@ -1,0 +1,8 @@
+{
+  "exact_rollouts": 0,
+  "regraded_rollouts": 32,
+  "repeated_step_records": 0,
+  "reward_ties": 4,
+  "steps": 8,
+  "unapplied_groups": 0
+}

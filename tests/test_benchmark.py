@@ -58,11 +58,13 @@ def test_seeded_regeneration_and_digest_check(tmp_path):
         local.tasks("test")
 
 
-def test_public_jsonl_loads_in_hugging_face_datasets():
+def test_public_jsonl_loads_in_hugging_face_datasets(tmp_path):
     datasets = pytest.importorskip("datasets")
     benchmark = Benchmark()
     loaded = datasets.load_dataset(
-        "json", data_files={split: str(benchmark.root / f"{split}.jsonl") for split in SPLITS}
+        "json",
+        data_files={split: str(benchmark.root / f"{split}.jsonl") for split in SPLITS},
+        cache_dir=tmp_path,
     )
     assert {split: len(loaded[split]) for split in SPLITS} == {
         "train": 800,
