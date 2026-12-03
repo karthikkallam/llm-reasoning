@@ -29,7 +29,7 @@ A fourth arm used the standard transcript and changed the loss mask on the same 
 
 ![Exact solves, correct fields, and correct handoffs for four matched configurations](../../results/v3/figures/supervision-pilot.png)
 
-In `validation-options-004`, the standard adapter estimated volatility from the closing prices correctly. It carried that value into pricing, used 0.102413 years instead of 38/365 years, and converted the resulting price to cents correctly. The reported price and edge were wrong. In `validation-audit-019`, the submitted dispersion matched the correct observation while the reported pass flag was wrong. These errors occur at different points in the workflow. [Validation traces](../../results/v3/validation/pilot-tools-42/tools)
+In `validation-options-004`, the standard adapter carried the correct volatility into pricing and used 0.102413 years instead of 38/365. Its observed fair value was 368.983 cents, which it copied correctly. The edge implied by that observation and the 373-cent quote was −4.017 cents. It submitted −7.017. The episode contains a wrong pricing input and a separate inconsistency in the final answer. In `validation-audit-019`, the submitted dispersion correctly matched the observation at 47.803 bps, and the model classified it as failing a 62 bps ceiling. [Validation traces](../../results/v3/validation/pilot-tools-42/tools)
 
 ## Compute pilots
 
@@ -62,6 +62,21 @@ The 32-case prompt comparison used the same settings across the three checkpoint
 | Selected 1.7B SFT | 25/32 | 22/32 |
 | Upstream 4B | 2/32 | 11/32 |
 
+## Why the balanced policy probe stopped
+
+We drew up to eight trajectories per prompt from the selected adapter on 16 training cases, two per family. A useful group has a difference of at least 0.05 between its highest and lowest rewards. The goal was useful variation on at least half the prompts before fitting a policy. Varying the sampling profile and group size left the benchmark and checkpoint fixed. [Raw rollout archive](../../results/v3/rollout-probe), [Independent selection receipt](../../results/v3/probe-selection.json)
+
+| Sampling | Draws per task | Reward ties | Ties at full reward | Useful groups | Exact rollouts |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Default | 4 | 12/16 | 10 | 4/16 | 50/64 |
+| Default | 8 | 12/16 | 10 | 4/16 | 95/128 |
+| Wider | 4 | 11/16 | 9 | 5/16 | 47/64 |
+| Wider | 8 | 10/16 | 8 | 6/16 | 89/128 |
+
+Grading alone, adding argument credit, and adding the workflow terms produced the same number of tied groups in this screen. In the wider eight-draw run, eight groups always received full credit. The other two ties had no exact solutions and repeated partial-credit outcomes. Wider sampling increased the number of distinct trajectories from 26 to 40 at eight draws. More trajectories alone still left most groups without a useful learning signal.
+
+The follow-up concentrates on audits, hedging, look-ahead, and options, the four weakest families on the supervised selection panel. It samples only training cases that were outside the original fit and balanced probe. This is a targeted curriculum screen, so its reward diversity measures the selected mix. [Follow-up design](protocol.md), [Frozen candidate panel](../../configs/v3/curriculum-panel.json)
+
 ## Reproduce the pilot analysis
 
 ```sh
@@ -70,6 +85,9 @@ uv run --no-sync llm-reasoning verify --data data/v3
 uv run --no-sync python -m llm_reasoning.study.analyze \
   --manifest configs/v3/pilot-analysis.json --output /tmp/llm-reasoning-v3-pilot.json
 cmp results/v3/pilot-summary.json /tmp/llm-reasoning-v3-pilot.json
+uv run --no-sync python scripts/check_v3_probe.py results/v3/rollout-probe \
+  --output /tmp/llm-reasoning-v3-probe.json
+cmp results/v3/probe-selection.json /tmp/llm-reasoning-v3-probe.json
 ```
 
 Run `uv sync --locked --extra training` to enable model fitting or dataset packaging. The Hub-ready package command reads both frozen manifests and verifies all three JSONL splits with Hugging Face Datasets offline.
@@ -80,7 +98,17 @@ uv run --no-sync python scripts/package_v3_dataset.py --output /tmp/llm-reasonin
 
 ### Repeat the larger supervised fit
 
-Download the pinned model once. The loader checks both weight shards against their recorded SHA-256 values. CUDA training used PyTorch 2.15.0 with bf16.
+On the CUDA host, uv 0.13.7 chose the CUDA 13.2 build of PyTorch 2.15.0 from the locked training constraints. Use a fresh Python 3.12 environment and select the wheel for the machine's supported CUDA version. This fit used bf16.
+
+```sh
+uv venv --python 3.12
+uv export --locked --no-dev --extra training --no-hashes --no-emit-project \
+  --output-file /tmp/llm-reasoning-training.txt
+uv pip install --torch-backend auto --constraint /tmp/llm-reasoning-training.txt '.[training]'
+uv run --no-sync python -c 'import torch; assert torch.cuda.is_available() and torch.cuda.is_bf16_supported(); print(torch.__version__, torch.version.cuda)'
+```
+
+Download the pinned model once. The loader checks both weight shards against their recorded SHA-256 values.
 
 ```sh
 uv run --no-sync hf download Qwen/Qwen3-1.7B \

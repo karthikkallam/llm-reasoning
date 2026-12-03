@@ -1,0 +1,60 @@
+{
+  "adapter_sha256": "b433100f54ed47bf69ff38816da4b64262939b81cc2f59ce932d4b01310c399b",
+  "choices": [
+    {
+      "draws": 4,
+      "groups": 16,
+      "groups_with_exact_solve": 14,
+      "profile": "default",
+      "useful_spans": 4
+    },
+    {
+      "draws": 8,
+      "groups": 16,
+      "groups_with_exact_solve": 14,
+      "profile": "default",
+      "useful_spans": 4
+    },
+    {
+      "draws": 4,
+      "groups": 16,
+      "groups_with_exact_solve": 14,
+      "profile": "wide",
+      "useful_spans": 5
+    },
+    {
+      "draws": 8,
+      "groups": 16,
+      "groups_with_exact_solve": 14,
+      "profile": "wide",
+      "useful_spans": 6
+    }
+  ],
+  "passed": false,
+  "task_ids": [
+    "train-audit-412",
+    "train-audit-319",
+    "train-exposure-009",
+    "train-exposure-142",
+    "train-hypothesis-091",
+    "train-hypothesis-044",
+    "train-lookahead-403",
+    "train-lookahead-259",
+    "train-options-173",
+    "train-options-488",
+    "train-revision-235",
+    "train-revision-134",
+    "train-sharpe-307",
+    "train-sharpe-186",
+    "train-volatility-164",
+    "train-volatility-379"
+  ],
+  "verified_rollouts": 256,
+  "winner": {
+    "draws": 8,
+    "groups": 16,
+    "groups_with_exact_solve": 14,
+    "profile": "wide",
+    "useful_spans": 6
+  }
+}

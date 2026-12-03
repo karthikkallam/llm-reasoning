@@ -6,7 +6,7 @@
 | Holdout | Independently verify 800 fresh cases and fix the 512-task paired panel | Frozen and checked |
 | Supervision | Check masked targets and compare original and grounded trajectories on validation | Standard trajectories led both matched comparisons |
 | Scale | Fit the selected recipe on substantially more of the 4,000 training cases | Completed 1,536 cases and selected step 384 on validation |
-| Policy | Probe reward variation and compare with continued supervision using matched tasks | Supervised threshold passed, rollout probe queued |
+| Policy | Probe reward variation and compare with continued supervision using matched tasks | Balanced probe fell short, focused training screen prepared |
 | Evidence | Evaluate the matched panel and independently regrade the raw traces | Pending checkpoint and decoding selection |
 | Release | Reproduce from a clean checkout, verify CI, and publish the data and adapters | Pending results |
 
@@ -34,6 +34,7 @@
 - A clean clone of `e561de7` passed the offline smoke, verified all 5,200 tasks, and reproduced the validation summary byte for byte. The hosted run passed tests, containers, training checks, and offline Hub packaging. [Linux verification](https://github.com/karthikkallam/llm-reasoning/actions/runs/47213801396)
 - Seed 77 finished the same 1,536 training cases and 384 updates. Its adapter SHA-256 is `7f9c34c5cb6d590b38146be4e01c64b471f87bb65ab0b1511935ea13c5e29755`. The fit took 523.167 seconds end to end and peaked at 4,940 MiB in the device samples. The adapter solved 91/128 on the fixed validation panel, with 323 correct fields and 128 strict submissions. [Replication training receipt](../../results/v3/sft-tools-1536-77), [Replication validation](../../results/v3/validation/cuda-sft-384-77/tools)
 - The common prompt comparison regraded 192 trials across two prompts and three checkpoints. Adding one verified training demonstration increased aggregate exact solves from 30/96 to 41/96. Upstream 1.7B increased from 3 to 8 and upstream 4B increased from 2 to 11 on the 32-task panel. The supervised model moved from 25 to 22. Use the demonstration condition for each model in the final comparison. The training-only rollout probe started after these validation runs. [Prompt selection](../../configs/v3/prompt-selection.json), [Prompt traces and comparisons](../../results/v3/prompt-summary.json)
+- The balanced policy probe replayed all 256 rollouts. Wider sampling at eight draws produced six useful reward spans among 16 prompts, short of the threshold of eight. Eight of the ten tied groups always received full reward. The extra workflow terms kept the same tie count as grade-only rewards on these groups. The follow-up draws from previously unseen training examples in the four lowest-scoring families from development. [Balanced probe receipt](../../results/v3/probe-selection.json), [Frozen curriculum panel](../../configs/v3/curriculum-panel.json)
 
 ## Resume
 

@@ -37,6 +37,11 @@ jobs:
               --output "$RUNNER_TEMP/$analysis-summary.json"
             cmp "results/v3/$analysis-summary.json" "$RUNNER_TEMP/$analysis-summary.json"
           done
+      - name: Recompute the balanced policy probe selection
+        run: |
+          uv run --no-sync python scripts/check_v3_probe.py results/v3/rollout-probe \
+            --output "$RUNNER_TEMP/probe-selection.json"
+          cmp results/v3/probe-selection.json "$RUNNER_TEMP/probe-selection.json"
 
   containers:
     runs-on: ubuntu-24.04
