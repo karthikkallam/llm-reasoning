@@ -24,9 +24,10 @@ jobs:
       - run: uv sync --locked --extra mcp
       - run: uv run --no-sync ruff check src tests scripts
       - run: uv run --no-sync ruff format --check src tests scripts
-      - run: uv run --no-sync pytest -q
+      - run: uv run --no-sync pytest -q -m 'not training'
       - run: uv run --no-sync llm-reasoning verify
       - run: uv run --no-sync llm-reasoning smoke
+      - run: uv run --no-sync python -m llm_reasoning.study.benchmark verify
 
   containers:
     runs-on: ubuntu-24.04
@@ -57,3 +58,27 @@ jobs:
                 test "$(cat /logs/verifier/reward.txt)" = 0
               '
           done
+
+  training:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      HF_HUB_OFFLINE: "1"
+      HF_DATASETS_OFFLINE: "1"
+      WANDB_MODE: offline
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.7"
+          enable-cache: false
+      - name: Install the locked CPU training dependencies
+        run: |
+          uv venv --python 3.12
+          uv export --locked --extra training --no-hashes --no-emit-project \
+            --output-file "$RUNNER_TEMP/training-constraints.txt"
+          uv pip install --torch-backend cpu --constraint "$RUNNER_TEMP/training-constraints.txt" '.[training]' pytest
+      - name: Exercise training and reloading without a model download
+        run: uv run --no-sync pytest -q -m training

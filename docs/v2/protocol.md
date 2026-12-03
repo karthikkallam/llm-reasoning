@@ -14,7 +14,7 @@ Measure exact task and field accuracy, strict output conformance, tool uptake, s
 
 Use the V1 six-arm comparison as the starting point. Regrade the saved answers from raw turns rather than trusting the saved verdict. On validation, compare explicit units and instructions, a verified tool transcript, the thinking switch and grammar-constrained answer generation. A relaxed parse of existing responses estimates recoverable formatting failures. Supplying correct tool observations estimates what the model can extract and conclude given correct inputs. The gap between those conditions does not identify a unique additive contribution because prompt changes can affect multiple behaviors.
 
-Evaluate the available untuned Qwen3 variants with exactly the same prompts and budgets as the matching 0.6B baseline. Report model revision, weight precision, hardware, successful solutions, per-task latency and output tokens. Report valid tool arguments separately from schema validity. Use native full precision for the primary model-size comparison when it fits in memory.
+Evaluate the available untuned Qwen3 variants with exactly the same prompts and budgets as the matching 0.6B baseline. Report model revision, weight precision, hardware, successful solutions, per-task latency and output tokens. Report valid tool arguments separately from schema validity. Use native checkpoint precision for the primary model-size comparison when it fits in memory.
 
 ## GRPO diagnosis
 

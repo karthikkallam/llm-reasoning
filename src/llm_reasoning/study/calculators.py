@@ -1,6 +1,5 @@
 """Calculators and a task-local quote feed for compositional problems."""
 
-import math
 from typing import Annotated, Literal
 
 import numpy as np
@@ -194,7 +193,3 @@ class StudyEpisode(Episode):
 
 
 STUDY_SCHEMAS = tool_schemas(CALCULATORS)
-
-
-def clipped_values(values: list[float], limit: float) -> list[float]:
-    return [math.copysign(min(abs(value), limit), value) for value in values]

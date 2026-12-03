@@ -63,6 +63,7 @@ CONDITIONS = {
     "think_tools": Condition(strong=True, tools=True, thinking=True),
     "schema": Condition(strong=True, constrained=True),
     "observations": Condition(strong=True, observations=True),
+    "schema_observations": Condition(strong=True, constrained=True, observations=True),
 }
 
 
@@ -340,13 +341,17 @@ def main() -> None:
     parser.add_argument("--model-path", type=Path)
     parser.add_argument("--adapter", type=Path)
     parser.add_argument("--device", default="auto")
+    parser.add_argument("--weight-int8", action="store_true")
     parser.add_argument("--split", choices=("validation", "test"), default="validation")
     parser.add_argument("--per-family", type=int)
+    parser.add_argument("--panel", type=Path)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--tokens", type=int, default=512)
     parser.add_argument("--condition", choices=CONDITIONS, action="append", required=True)
     args = parser.parse_args()
 
+    if args.tokens < 1:
+        parser.error("--tokens must be positive")
     if args.per_family is not None and args.per_family < 1:
         parser.error("--per-family must be at least 1")
     if args.suite == "v1":
@@ -355,8 +360,19 @@ def main() -> None:
     else:
         benchmark = StudyBenchmark(args.benchmark or ROOT)
         cases = v2_cases(benchmark, args.split, args.per_family)
+    if args.panel is not None:
+        panel = json.loads(args.panel.read_text())
+        if panel["dataset_sha256"] != benchmark.fingerprint:
+            raise ValueError("Panel belongs to a different benchmark.")
+        by_id = {case.row.id: case for case in cases}
+        ids = panel["task_ids"]
+        if len(ids) != len(set(ids)) or any(task_id not in by_id for task_id in ids):
+            raise ValueError("Panel contains duplicate IDs or IDs outside the selected split.")
+        cases = [by_id[task_id] for task_id in ids]
     checkpoint = CHECKPOINTS[args.model]
-    backend = StudyBackend(args.model, args.model_path, args.adapter, args.device)
+    backend = StudyBackend(
+        args.model, args.model_path, args.adapter, args.device, weight_int8=args.weight_int8
+    )
     settings = {
         "suite": args.suite,
         "dataset_sha256": benchmark.fingerprint,
@@ -369,6 +385,8 @@ def main() -> None:
         "device": select_device(args.device),
         "dtype": str(backend.dtype),
     }
+    if args.suite == "v2" or args.weight_int8:
+        settings.update(precision=backend.precision, parameters=backend.parameter_count)
     for name in args.condition:
         run_panel(
             cases,

@@ -182,10 +182,13 @@ def _run(args: argparse.Namespace):
 
             from .backends import VLLMBackend
             from .serving import create_app
+            from .study.benchmark import StudyBenchmark
 
             backend = VLLMBackend(args.vllm_url, args.model, api_key=os.environ.get("VLLM_API_KEY"))
+            manifest = json.loads((args.data / "manifest.json").read_text())
+            corpus = StudyBenchmark(args.data) if manifest["version"] == 2 else Benchmark(args.data)
             uvicorn.run(
-                create_app(Benchmark(args.data), backend, backend.close),
+                create_app(corpus, backend, backend.close),
                 host=args.host,
                 port=args.port,
             )
