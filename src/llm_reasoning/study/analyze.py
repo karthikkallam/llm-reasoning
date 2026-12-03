@@ -206,7 +206,17 @@ def build_summary(run_paths: dict[str, str], comparisons: Sequence[dict]) -> dic
                 raise ValueError("Both runs must cover every task in a restricted comparison.")
         if label in deltas:
             raise ValueError(f"Duplicate comparison label {label}")
-        deltas[label] = paired_delta(later, earlier)
+        delta = paired_delta(later, earlier)
+        regimes = sorted({row["distribution"] for row in later})
+        if len(regimes) > 1:
+            delta["by_distribution"] = {
+                regime: paired_delta(
+                    [row for row in later if row["distribution"] == regime],
+                    [row for row in earlier if row["distribution"] == regime],
+                )
+                for regime in regimes
+            }
+        deltas[label] = delta
     return {"runs": summaries, "comparisons": deltas}
 
 

@@ -222,3 +222,53 @@ def test_hugging_face_reads_v2_public_splits_offline():
     }
     assert len(splits["test"].filter(lambda row: row["distribution"] == "ood")) == 400
     assert "answers" not in splits["test"].column_names
+
+
+def test_grpo_step_updates_lora_with_distinct_group_rewards(tmp_path):
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("trl")
+    from datasets import Dataset
+    from peft import LoraConfig, get_peft_model
+    from trl import GRPOConfig, GRPOTrainer
+
+    torch.set_num_threads(2)
+    tokenizer = _tiny_tokenizer()
+    policy = get_peft_model(
+        _tiny_lm(),
+        LoraConfig(r=2, lora_alpha=4, target_modules=["q_proj"], task_type="CAUSAL_LM"),
+    )
+    watched = next(parameter for name, parameter in policy.named_parameters() if "lora_B" in name)
+    initial = watched.detach().clone()
+    groups = []
+
+    def score(prompts, completion_ids, **_kwargs):
+        assert prompts == ["[user]"] * 2
+        groups.append(completion_ids)
+        # A fixed reward contrast ensures a reproducible optimizer check.
+        return [0.0, 1.0]
+
+    trainer = GRPOTrainer(
+        model=policy,
+        processing_class=tokenizer,
+        args=GRPOConfig(
+            output_dir=str(tmp_path),
+            use_cpu=True,
+            bf16=False,
+            seed=81,
+            max_steps=1,
+            max_completion_length=6,
+            num_generations=2,
+            per_device_train_batch_size=1,
+            gradient_accumulation_steps=2,
+            report_to=[],
+            save_strategy="no",
+            disable_tqdm=True,
+        ),
+        train_dataset=Dataset.from_list([{"prompt": "[user]"}]),
+        reward_funcs=score,
+    )
+    trainer.train()
+    assert len(groups) == 1
+    assert groups[0][0] != groups[0][1]
+    assert trainer.state.global_step == 1
+    assert not torch.equal(watched, initial)
