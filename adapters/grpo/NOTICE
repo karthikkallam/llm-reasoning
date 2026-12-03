@@ -1,0 +1,7 @@
+QuantLab
+
+The optional model workflows use Qwen/Qwen3-0.6B by the Qwen team, which is
+distributed under the Apache License, Version 2.0. The base model weights
+are obtained from Hugging Face and are not part of this source tree.
+
+The generated benchmark data is dedicated to the public domain under CC0 1.0.
