@@ -166,3 +166,54 @@ def test_mcp_registers_only_stateless_tools():
         assert "true" in str(result).lower()
 
     asyncio.run(run())
+
+
+def test_v2_api_replays_the_dynamic_feed_without_exposing_hidden_prices():
+    from llm_reasoning.study.benchmark import StudyBenchmark
+
+    benchmark = StudyBenchmark()
+    task_id = "test-revision-050"
+    plan = benchmark.procedures("test")[task_id]
+    answer = benchmark.references("test")[task_id]
+
+    class FeedClient:
+        def generate(self, messages, tools, max_tokens, seed):
+            responses = sum(message["role"] == "tool" for message in messages)
+            assert "read_closes" in {tool["function"]["name"] for tool in tools}
+            if responses < len(plan.events):
+                return Generation(calls=(plan.events[responses].call,), tokens=15)
+            return Generation(content=json.dumps({"answers": answer.answers}), tokens=15)
+
+    client = TestClient(create_app(benchmark, FeedClient()))
+    task = client.get(f"/v1/tasks/{task_id}").json()
+    assert set(task) == {"id", "family", "fields", "prompt"}
+    assert str(plan.feed.closes_usd[0]) not in task["prompt"]
+    result = client.post("/v1/solve", json={"task_id": task_id}).json()
+    assert result["invocations"][0]["observation"]["error"] == "unit_required"
+    assert result["invocations"][1]["observation"]["ok"]
+    verdict = client.post("/v1/score", json={"task_id": task_id, "answer": result["answer"]})
+    assert verdict.json()["success"]
+
+
+def test_mcp_stdio_handshake_and_call():
+    pytest.importorskip("mcp")
+    import sys
+
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    async def run():
+        process = StdioServerParameters(
+            command=sys.executable, args=["-m", "llm_reasoning.cli", "mcp"]
+        )
+        async with stdio_client(process) as (reader, writer):
+            async with ClientSession(reader, writer) as session:
+                await session.initialize()
+                result = await session.call_tool(
+                    "calculate_volatility",
+                    {"arguments": {"prices": [90, 92, 95], "periods_per_year": 52}},
+                )
+                assert not result.isError
+                assert result.structuredContent["ok"]
+
+    asyncio.run(run())

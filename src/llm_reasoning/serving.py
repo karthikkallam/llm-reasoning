@@ -13,6 +13,9 @@ from .dataset import SPLITS, Benchmark
 from .evaluation import few_shot_examples, shots_for
 from .grading import Grade, grade_answer
 from .schema import Answer, Contract, Task, TaskId
+from .study.benchmark import StudyBenchmark
+from .study.calculators import STUDY_SCHEMAS
+from .study.evaluate import CONDITIONS, answer_for_training
 
 
 class SolveRequest(Contract):
@@ -27,7 +30,7 @@ class ScoreRequest(Contract):
 
 
 def create_app(
-    benchmark: Benchmark,
+    benchmark: Benchmark | StudyBenchmark,
     backend: Backend,
     close: Callable[[], None] | None = None,
 ) -> FastAPI:
@@ -35,7 +38,31 @@ def create_app(
     gold = {key: answer for split in SPLITS for key, answer in benchmark.references(split).items()}
     if tasks.keys() != gold.keys():
         raise ValueError("Task and reference IDs disagree.")
-    shots = few_shot_examples(benchmark)
+    study = isinstance(benchmark, StudyBenchmark)
+    if study:
+        train_references = benchmark.references("train")
+        examples = {
+            row.family: {
+                row.id: [
+                    {"role": "user", "content": row.prompt},
+                    {
+                        "role": "assistant",
+                        "content": answer_for_training(train_references[row.id]).model_dump_json(),
+                    },
+                ],
+            }
+            for row in benchmark.tasks("train")
+            if row.id.endswith("-012") and row.family != "revision"
+        }
+        procedures = {
+            task_id: procedure
+            for split in SPLITS
+            for task_id, procedure in benchmark.procedures(split).items()
+            if procedure.feed is not None
+        }
+    else:
+        examples = few_shot_examples(benchmark)
+        procedures = {}
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -58,13 +85,24 @@ def create_app(
     @app.post("/v1/solve", response_model=Attempt)
     def solve(request: SolveRequest) -> Attempt:
         task = lookup(request.task_id)
+        tools = request.mode == "tools"
+        settings = {}
+        if study:
+            procedure = procedures.get(task.id)
+            settings = {
+                "system": CONDITIONS["tools" if tools else "strong"].system,
+                "episode": procedure.episode(task) if procedure else None,
+                "schemas": STUDY_SCHEMAS,
+                "token_budget": 640,
+            }
         try:
             return run_agent(
                 backend,
                 task,
-                tools_enabled=request.mode == "tools",
-                shots=shots_for(task, shots) if request.mode == "few" else (),
+                tools_enabled=tools,
+                shots=shots_for(task, examples) if request.mode == "few" else (),
                 seed=request.seed,
+                **settings,
             )
         except BackendError as error:
             raise HTTPException(502, detail=str(error)) from error

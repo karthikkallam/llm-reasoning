@@ -6,7 +6,7 @@ on:
       adapter:
         description: Adapter to merge and serve
         type: choice
-        options: [grpo, sft]
+        options: [grpo, sft, v2-sft, v2-grpo]
         default: grpo
 
 permissions:
@@ -39,17 +39,28 @@ jobs:
         env:
           HF_HOME: ${{ runner.temp }}/llm-reasoning-model-cache
         run: uv run --no-sync llm-reasoning export-model --adapter "adapters/$LLM_REASONING_ADAPTER" --output models/llm-reasoning
+      - name: Select the benchmark for the trained adapter
+        run: |
+          if [[ "$LLM_REASONING_ADAPTER" == v2-* ]]; then
+            echo "LLM_REASONING_DATA_DIR=data/v2" >> "$GITHUB_ENV"
+            echo "SMOKE_TASK=test-revision-050" >> "$GITHUB_ENV"
+          else
+            echo "SMOKE_TASK=test-lookahead-000" >> "$GITHUB_ENV"
+          fi
       - name: Start the model and API
         run: docker compose up --build --wait --wait-timeout 360
       - name: Solve and score one request over HTTP
         run: |
           mkdir -p runs/serving
+          curl --fail --silent --show-error "http://127.0.0.1:8000/v1/tasks/$SMOKE_TASK" > runs/serving/task.json
+          request="$(python3 -c 'import os, json; print(json.dumps({"task_id": os.environ["SMOKE_TASK"], "mode": "tools"}))')"
           curl --fail --silent --show-error --max-time 120 \
             --header 'Content-Type: application/json' \
-            --data '{"task_id":"test-lookahead-000","mode":"tools"}' \
+            --data "$request" \
             http://127.0.0.1:8000/v1/solve > runs/serving/api-example.json
           python3 - <<'PY'
           import json
+          import os
           from pathlib import Path
           from urllib.request import Request, urlopen
 
@@ -59,7 +70,7 @@ jobs:
           request = Request(
               "http://127.0.0.1:8000/v1/score",
               data=json.dumps({
-                  "task_id": "test-lookahead-000",
+                  "task_id": os.environ["SMOKE_TASK"],
                   "answer": attempt["answer"] or {"answers": {}},
               }).encode(),
               headers={"Content-Type": "application/json"},

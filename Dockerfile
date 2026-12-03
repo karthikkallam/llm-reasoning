@@ -8,6 +8,7 @@ COPY pyproject.toml uv.lock README.md LICENSE NOTICE ./
 COPY src ./src
 RUN uv sync --locked --no-dev --no-editable
 COPY data/benchmark ./data/benchmark
+COPY data/v2 ./data/v2
 
 USER 10001:10001
 EXPOSE 8000
