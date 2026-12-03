@@ -4,14 +4,14 @@ The original code, benchmark and results are available at the [v1 study release]
 
 | Workstream | Completion check | State |
 | --- | --- | --- |
-| V1 audit | Reconstruct each answer from saved turns and calls, independently regrade, and explain zero-variance groups | Started |
-| V2 benchmark | 4,000 train, 400 validation, 400 ID test, 400 OOD test, checksummed; validate a second solver against every reference | Pending |
-| Baselines | Paired plain, stronger, few-shot tools, thinking and schema-constrained comparisons with costs | Pending |
-| Attribution | Separate format, actual tool use, correct arguments and interpretation of correct observations | Pending |
-| Training | Train a V2 SFT adapter and a matched continued-SFT control; check updates, masks and checkpoint resumption | Pending |
-| RL | Hold prompts fixed for variance probes; train selected arms and account for seed, compute and KL | Pending |
-| Scale | Pin, pilot and evaluate Qwen3-1.7B; check the local memory and runtime budget for 4B | Started |
-| Interfaces | Verify dataset/adapter Hugging Face loading, training CI, FastAPI, MCP, Docker, Harbor and Linux vLLM | Pending |
+| V1 audit | Reconstruct each answer from saved turns and calls, independently regrade, and explain zero-variance groups | Complete |
+| V2 benchmark | 4,000 train, 400 validation, 400 ID test, 400 OOD test, checksummed; validate a second solver against every reference | Complete |
+| Baselines | Paired plain, stronger, few-shot tools, thinking and schema-constrained comparisons with costs | Validation running |
+| Attribution | Separate format, actual tool use, correct arguments and interpretation of correct observations | V1 complete, V2 running |
+| Training | Train a V2 SFT adapter and a matched continued-SFT control; check updates, masks and checkpoint resumption | MPS runs and CPU integration passed |
+| RL | Hold prompts fixed for variance probes; train selected arms and account for seed, compute and KL | Pilot passed |
+| Scale | Pin, pilot and evaluate Qwen3-1.7B; check the local memory and runtime budget for 4B | Pinned weights cached |
+| Interfaces | Verify dataset/adapter Hugging Face loading, training CI, FastAPI, MCP, Docker, Harbor and Linux vLLM | Offline and local gateways passed |
 | Publication | Execute notebook, verify report and learning guide, clean-clone reproduction, publish release and follow CI | Pending |
 
 ## Session notes
@@ -26,3 +26,8 @@ The original code, benchmark and results are available at the [v1 study release]
 - Stopped `runs/v2/sft-42` before its first saved checkpoint when the host began sustained swapping. Reran with frequent cache clearing and MPS high/low watermarks 0.74/0.62. `runs/v2/sft-bounded-42` saved six checkpoints and finished 24 updates in 319.38 seconds. It trained on 48 draws from a 128-task candidate pool. Adapter SHA-256 `e5966f6242b7d8a2460031af05c9b005c593f933143faf7615b9d539a99befc8`. Command: `python -m llm_reasoning.study.train --model-path ../cache/qwen3 --device mps --initializer adapters/sft --output runs/v2/sft-bounded-42 --examples-per-family 16 --steps 24 --save-steps 4 --batch 1 --accumulation 2`.
 - The first KL pilot stopped at trainer construction: TRL 1.18 already creates the frozen reference adapter. Removed the duplicate load and added an equality and gradient check for the trainer-created reference. The retry is `runs/v2/grpo-pilot-kl`, initialized from `runs/v2/sft-bounded-42/adapter`, with 2 steps, 4 rollouts, 640 completion tokens, semantic rewards and beta 0.02.
 - The offline integration tests fit and reload a small Qwen model using the study path. Tool observations were masked, LoRA tensors updated, and a resumed run reproduced the final logits. The V2 fixtures also passed local Hugging Face Datasets loading, the FastAPI recovery test and a separate MCP stdio client check.
+
+- `runs/v2/grpo-pilot-kl` completed 2 optimizer steps in 155.30 seconds with two nonzero advantages, visible KL statistics, four rollouts per group and isolated tool state. It saved both checkpoints. The run used the supervised initialization, semantic reward and beta 0.02.
+- A fresh local clone passed the offline V1 quickstart, V2 reference checks and 41 base/MCP tests. The optional V1 Hugging Face test was skipped in the base environment and passed in the training environment. Full local training and interface suite passed 45 tests.
+- The running MPS validation matrix writes under `runs/v2/validation` and the training-only diversity probes under `runs/v2/probes`. Its command is `bash ../run-v2-validation.sh` from the workspace checkout. The sequential seed/duration matrix is queued with `bash ../run-v2-supervision.sh` and outputs `runs/v2/sft-bounded-77` and `runs/v2/sft-main-42`. MPS jobs run one at a time. Execution logs are in the workspace parent.
+- The 1.7B and 4B weight shards are cached. The dataset and checkpoint verification used public files, and the experiments make no billed requests.
