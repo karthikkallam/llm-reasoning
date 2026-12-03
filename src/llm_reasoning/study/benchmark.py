@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import math
 from collections import Counter
 from pathlib import Path
 from typing import Literal
@@ -169,6 +170,20 @@ def generate(root: Path, seed: int = SEED) -> StudyBenchmark:
     return StudyBenchmark(root)
 
 
+def _same_observation(left, right) -> bool:
+    if isinstance(left, dict) and isinstance(right, dict):
+        return left.keys() == right.keys() and all(
+            _same_observation(left[key], right[key]) for key in left
+        )
+    if isinstance(left, list) and isinstance(right, list):
+        return len(left) == len(right) and all(
+            _same_observation(a, b) for a, b in zip(left, right, strict=True)
+        )
+    if type(left) is float and type(right) is float:
+        return math.isclose(left, right, rel_tol=1e-10, abs_tol=1e-12)
+    return type(left) is type(right) and left == right
+
+
 def verify(benchmark: StudyBenchmark) -> dict:
     seen_inputs = set()
     seen_prompts = set()
@@ -195,7 +210,9 @@ def verify(benchmark: StudyBenchmark) -> dict:
             plan = plans[row.id]
             episode = plan.episode(row.public())
             for event in plan.events:
-                if episode.invoke(event.call).model_dump() != event.observation.model_dump():
+                if not _same_observation(
+                    episode.invoke(event.call).model_dump(), event.observation.model_dump()
+                ):
                     raise ValueError(f"Workflow replay disagrees for {row.id} / {event.call.id}.")
             counts[row.distribution] += 1
         split_counts[split] = dict(counts)

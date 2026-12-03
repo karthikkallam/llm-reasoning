@@ -68,8 +68,11 @@ def independently_grade(task: Task, reference: Reference, answer: Answer | None)
             fields[field.name] = "wrong_type"
             continue
         if field.kind == "number":
-            limit = max(field.abs_tol, field.rel_tol * max(abs(actual), abs(expected)))
-            close = abs(actual - expected) <= limit
+            try:
+                limit = max(field.abs_tol, field.rel_tol * max(abs(actual), abs(expected)))
+                close = abs(actual - expected) <= limit
+            except OverflowError:
+                close = False
         else:
             close = actual == expected
         fields[field.name] = "correct" if close else "wrong_value"
@@ -139,7 +142,6 @@ def _equal(left: object, right: object) -> bool:
 @dataclass(frozen=True)
 class CallMatch:
     name: bool = False
-    schema: bool = False
     complete: int = 0
     correct: int = 0
     unit_correct: int = 0
@@ -160,7 +162,6 @@ def _compare(expected: dict, observed: Invocation | None) -> CallMatch:
     schema = observed.observation.ok
     return CallMatch(
         name=True,
-        schema=schema,
         complete=len(want.keys() & got.keys()),
         correct=len(matching),
         unit_correct=sum(path[-1] in UNIT_ARGUMENTS for path in matching),
@@ -175,6 +176,7 @@ def call_metrics(plan: Sequence[ExpectedCall], events: Sequence[Invocation]) -> 
     # Bounded episodes and reference plans keep the matching space small.
     slots = max(len(calls), len(plan))
     best: tuple[CallMatch, ...] = ()
+    best_rank = (0, 0, 0, 0)
     for assignment in permutations([*calls, *([None] * (slots - len(calls)))], len(plan)):
         matches = tuple(
             _compare(step.arguments, event)
@@ -182,14 +184,14 @@ def call_metrics(plan: Sequence[ExpectedCall], events: Sequence[Invocation]) -> 
             else CallMatch()
             for step, event in zip(plan, assignment, strict=True)
         )
-        key = lambda items: (  # noqa: E731
-            sum(match.exact for match in items),
-            sum(match.correct for match in items),
-            sum(match.complete for match in items),
-            sum(match.name for match in items),
+        rank = (
+            sum(match.exact for match in matches),
+            sum(match.correct for match in matches),
+            sum(match.complete for match in matches),
+            sum(match.name for match in matches),
         )
-        if key(matches) > key(best):
-            best = matches
+        if rank > best_rank:
+            best, best_rank = matches, rank
     leaves = [item for step in plan for item in _leaves(step.arguments).items()]
     return {
         "calls": len(calls),

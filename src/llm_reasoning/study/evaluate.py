@@ -350,6 +350,8 @@ def main() -> None:
     parser.add_argument("--condition", choices=CONDITIONS, action="append", required=True)
     args = parser.parse_args()
 
+    if args.tokens < 1:
+        parser.error("--tokens must be positive")
     if args.per_family is not None and args.per_family < 1:
         parser.error("--per-family must be at least 1")
     if args.suite == "v1":
