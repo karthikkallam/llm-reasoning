@@ -1,0 +1,25 @@
+{
+  "comparisons": [
+    {
+      "after": "Tool demonstration",
+      "before": "Tools"
+    },
+    {
+      "after": "Thinking",
+      "before": "Stronger system"
+    },
+    {
+      "after": "Constrained JSON",
+      "before": "Stronger system"
+    }
+  ],
+  "runs": {
+    "Constrained JSON": "results/v2/v1-validation/base-42/schema",
+    "Plain": "results/v2/v1-validation/base-42/plain",
+    "Stronger system": "results/v2/v1-validation/base-42/strong",
+    "Thinking": "results/v2/v1-validation/base-42/think",
+    "Tool demonstration": "results/v2/v1-validation/base-42/tool_shot",
+    "Tools": "results/v2/v1-validation/base-42/tools",
+    "Verified observations": "results/v2/v1-validation/base-42/observations"
+  }
+}
