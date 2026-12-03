@@ -33,19 +33,19 @@ A tool label can be correct while its input is wrong. Suppose weekly closes were
 
 ### From closes to an option decision
 
-For consecutive close prices \(P_t\), the log return is \(r_t=\log(P_t/P_{t-1})\). Estimate the sample standard deviation of the returns, then multiply by the square root of annual periods. The sample divisor is \(n-1\) for \(n\) returns. Keep annual volatility as a decimal for Black–Scholes. A 24% annual volatility goes into the calculator as 0.24.
+For consecutive close prices $P_t$, the log return is $r_t=\log(P_t/P_{t-1})$. Estimate the sample standard deviation of the returns, then multiply by the square root of annual periods. The sample divisor is $n-1$ for $n$ returns. Keep annual volatility as a decimal for Black–Scholes. A 24% annual volatility goes into the calculator as 0.24.
 
-For a continuously paying dividend yield \(q\), Black–Scholes uses the discounted spot \(S e^{-qT}\) and strike \(K e^{-rT}\). With \(d_1=[\log(S/K)+(r-q+\sigma^2/2)T]/(\sigma\sqrt{T})\) and \(d_2=d_1-\sigma\sqrt{T}\), the call value equals \(S e^{-qT}N(d_1)-K e^{-rT}N(d_2)\). Convert both quote and fair value to the same currency unit before comparing their difference to the fee.
+For a continuously paying dividend yield $q$, Black–Scholes uses the discounted spot $S e^{-qT}$ and strike $K e^{-rT}$. With $d_1=[\log(S/K)+(r-q+\sigma^2/2)T]/(\sigma\sqrt{T})$ and $d_2=d_1-\sigma\sqrt{T}$, the call value equals $S e^{-qT}N(d_1)-K e^{-rT}N(d_2)$. Convert both quote and fair value to the same currency unit before comparing their difference to the fee.
 
 ### From signal timing to a Sharpe ratio
 
-At time \(t\), use only signals published before the period starts. For a signal published at the end of \(t-1\), the position is \(x_t=s_{t-1}\), with zero exposure at the start. Net return equals \(x_t r_t-c|x_t-x_{t-1}|\), where \(c\) is the decimal one-way cost. Compounded return is the product of \(1+r_t^{\text{net}}\) minus one. The annualized Sharpe ratio is the sample mean of net excess returns divided by their sample standard deviation, times the square root of annual periods.
+At time $t$, use only signals published before the period starts. For a signal published at the end of $t-1$, the position is $x_t=s_{t-1}$, with zero exposure at the start. Net return equals $x_t r_t-c|x_t-x_{t-1}|$, where $c$ is the decimal one-way cost. Compounded return is the product of $1+r_t^{\text{net}}$ minus one. The annualized Sharpe ratio is the sample mean of net excess returns divided by their sample standard deviation, times the square root of annual periods.
 
 For market returns of 2%, 4% and −3% and end-of-period signals +1, −1 and 0, a flat start produces positions 0, +1 and −1. With zero fees the net returns are 0%, 4%, and 3%, for a compounded 7.12%. With a 10 bps one-way cost the latter two returns become 3.9% and 2.8%, yielding 6.8092%.
 
 ### From two experiments to a familywise decision
 
-Welch's statistic divides the difference in means by \(\sqrt{s_1^2/n_1+s_2^2/n_2}\). The degrees of freedom depend on each sample size and variance. This is why a pooled-variance calculation can disagree even when the data are transcribed correctly. With raw p-values 0.018 and 0.043 and familywise alpha 0.05, Bonferroni rejects only the first. Holm compares 0.018 with 0.025, then 0.043 with 0.05 and rejects both.
+Welch's statistic divides the difference in means by $\sqrt{s_1^2/n_1+s_2^2/n_2}$. The degrees of freedom depend on each sample size and variance. This is why a pooled-variance calculation can disagree even when the data are transcribed correctly. With raw p-values 0.018 and 0.043 and familywise alpha 0.05, Bonferroni rejects only the first. Holm compares 0.018 with 0.025, then 0.043 with 0.05 and rejects both.
 
 ## Read the training code
 

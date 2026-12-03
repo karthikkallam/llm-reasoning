@@ -55,3 +55,15 @@ uv run --no-sync llm-reasoning mcp
 ```
 
 Add this command to a host as a stdio server launched from the repository root. The six calculations use a typed `arguments` object. For example, `calculate_volatility` accepts `{"arguments":{"prices":[100,100,110],"periods_per_year":2}}` and returns the volatility in the observation's `value` object.
+
+## Serve the V2 corpus
+
+The HTTP contract stays at `/v1`. Select the benchmark with `--data` or the Compose environment variable. A V2 recovery task starts a fresh quote-feed session for every solve request.
+
+```sh
+uv run --no-sync llm-reasoning export-model --adapter adapters/v2-sft --output models/llm-reasoning
+LLM_REASONING_DATA_DIR=data/v2 docker compose up --build --wait
+curl --fail --silent http://127.0.0.1:8000/v1/tasks/test-revision-050
+```
+
+The serving workflow uses a fixed V1 text workload to measure token throughput and client latency at concurrency one and four. The V2 adapter option also exercises V2 lookup, solving and scoring over HTTP. The analytical MCP service can run locally with `uv sync --locked --extra mcp`.
