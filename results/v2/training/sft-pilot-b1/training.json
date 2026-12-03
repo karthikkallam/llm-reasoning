@@ -1,0 +1,75 @@
+{
+  "adapter_sha256": "ae53a1489b61a000da1103f55c6ec47741e15e9530fe2a09e3095aec0b0788d1",
+  "base_model": "Qwen/Qwen3-0.6B",
+  "base_revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+  "dataset_sha256": "ab25281b6e468612ee73ef6e6fd218d910d745740fc28b791e8c3a83a743da9a",
+  "device": "mps",
+  "history": [
+    {
+      "entropy": 1.2459558844566345,
+      "epoch": 0.125,
+      "grad_norm": 4.226634502410889,
+      "learning_rate": 8e-05,
+      "loss": 1.4992045164108276,
+      "mean_token_accuracy": 0.5298780500888824,
+      "num_tokens": 622.0,
+      "step": 1
+    },
+    {
+      "entropy": 0.6343578919768333,
+      "epoch": 0.25,
+      "grad_norm": 2.988403797149658,
+      "learning_rate": 4e-05,
+      "loss": 0.83583003282547,
+      "mean_token_accuracy": 0.7110983729362488,
+      "num_tokens": 3122.0,
+      "step": 2
+    },
+    {
+      "epoch": 0.25,
+      "step": 2,
+      "total_flos": 8272319741952.0,
+      "train_loss": 1.1675172746181488,
+      "train_runtime": 10.6584,
+      "train_samples_per_second": 0.375,
+      "train_steps_per_second": 0.188
+    }
+  ],
+  "initial_adapter_sha256": "a42be14751520ee7627cee299c0ca78bedf418fb94918eaa7e460b2cfb3f7ab9",
+  "optimizer_steps": 2,
+  "phase": "sft",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "settings": {
+    "accumulation": 2,
+    "batch": 1,
+    "checkpointing": true,
+    "examples_per_family": 2,
+    "learning_rate": 8e-05,
+    "max_length": 4096,
+    "qlora": false,
+    "save_steps": 1,
+    "seed": 42,
+    "steps": 2,
+    "trajectory": "mixed"
+  },
+  "task_ids": [
+    "train-audit-412",
+    "train-audit-319",
+    "train-exposure-009",
+    "train-exposure-142",
+    "train-hypothesis-091",
+    "train-hypothesis-044",
+    "train-lookahead-403",
+    "train-lookahead-259",
+    "train-options-173",
+    "train-options-488",
+    "train-revision-235",
+    "train-revision-134",
+    "train-sharpe-307",
+    "train-sharpe-186",
+    "train-volatility-164",
+    "train-volatility-379"
+  ],
+  "torch": "2.15.0",
+  "wall_seconds_this_invocation": 10.82825474999845
+}
