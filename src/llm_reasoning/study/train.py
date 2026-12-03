@@ -21,7 +21,8 @@ from .models import CHECKPOINTS, checkpoint_dir, load_checkpoint_weights
 from .supervision import annotate_calls, encode_supervision, rounded_target
 
 DATA_SEED = 91643
-TRAJECTORIES = ("mixed", "direct", "tools", "grounded")
+FINAL_ONLY_MIXES = ("grounded", "final-mix")
+TRAJECTORIES = ("mixed", "direct", "tools", *FINAL_ONLY_MIXES)
 LORA_PROFILES = ("query-value", "all-linear")
 
 
@@ -75,7 +76,7 @@ def supervised_records(
     schemas = json.dumps(STUDY_SCHEMAS, ensure_ascii=False)
     examples = []
     for index, row in enumerate(rows):
-        tools = trajectory in {"tools", "grounded"} or (
+        tools = trajectory in ("tools", *FINAL_ONLY_MIXES) or (
             trajectory == "mixed" and (index % 2 == 0 or row.family == "revision")
         )
         if row.family == "revision" and not tools:
@@ -95,11 +96,10 @@ def supervised_records(
             "messages": messages,
             "tools": schemas if tools else "[]",
             "chat_template_kwargs": {"enable_thinking": False},
-            "final_only": False,
+            "final_only": trajectory in FINAL_ONLY_MIXES and index % 4 == 3,
         }
         if trajectory == "grounded":
             annotate_calls(trace, events)
-            example["final_only"] = index % 4 == 3
         messages.extend(trace[1:])
         examples.append(example)
     return examples
@@ -236,7 +236,7 @@ def train_sft(
     )
     tokenizer = load_tokenizer(model_path)
     examples = supervised_records(benchmark, rows, settings.trajectory)
-    verified_labels = settings.trajectory == "grounded" or model_size != "0.6b"
+    verified_labels = settings.trajectory in FINAL_ONLY_MIXES or model_size != "0.6b"
     if verified_labels:
         examples, totals = encode_supervision(examples, tokenizer, settings.max_length)
         run_settings["supervision"] = totals

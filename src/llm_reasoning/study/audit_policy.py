@@ -9,7 +9,7 @@ from pathlib import Path
 from ..dataset import write_json
 from ..grading import Grade, parse_answer
 from ..tools import SUBMIT, Invocation
-from .benchmark import StudyBenchmark
+from .benchmark import ROOT, StudyBenchmark, _same_observation
 from .evaluate import plan_from_events
 from .rewards import invalid_calls, reward
 from .trace import call_metrics, independently_grade
@@ -67,6 +67,13 @@ def audit(benchmark: StudyBenchmark, directory: Path) -> dict:
         scores = []
         for row in batch:
             events = [Invocation.model_validate(event) for event in row["invocations"]]
+            if benchmark.manifest.version == 3:
+                episode = plans[task_id].episode(task.public())
+                for event in events:
+                    if not _same_observation(
+                        episode.invoke(event.call).model_dump(), event.observation.model_dump()
+                    ):
+                        raise ValueError(f"Tool replay differs at step {step} / {task_id}.")
             messages = row["completion"]
             answer = _submitted_answer(messages, events)
             independent = independently_grade(task, references[task_id], answer)
@@ -125,9 +132,10 @@ def audit(benchmark: StudyBenchmark, directory: Path) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run", type=Path)
+    parser.add_argument("--benchmark", type=Path, default=ROOT)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    result = audit(StudyBenchmark(), args.run)
+    result = audit(StudyBenchmark(args.benchmark), args.run)
     if args.output:
         write_json(args.output, result)
     print(result)

@@ -85,10 +85,17 @@ def _tiny_tokenizer():
     return tokenizer
 
 
-def test_grounded_supervision_masks_the_verified_prefix_for_final_only_examples():
+@pytest.mark.parametrize("trajectory", ["grounded", "final-mix"])
+def test_supervision_masks_the_verified_prefix_for_final_only_examples(trajectory):
     benchmark = StudyBenchmark()
     tokenizer = _tiny_tokenizer()
-    records = train.supervised_records(benchmark, train.training_rows(benchmark, 4), "grounded")
+    rows = train.training_rows(benchmark, 4)
+    records = train.supervised_records(benchmark, rows, trajectory)
+    if trajectory == "final-mix":
+        original = train.supervised_records(benchmark, rows, "tools")
+        assert [record["messages"] for record in records] == [
+            record["messages"] for record in original
+        ]
     encoded, totals = encode_supervision(records, tokenizer, 4096)
     assert totals["final_only_records"] == 8
     for example, tokens in zip(records, encoded, strict=True):
