@@ -3,6 +3,7 @@
 import argparse
 import gzip
 import json
+import math
 import statistics
 from collections import Counter, defaultdict
 from collections.abc import Sequence
@@ -298,6 +299,21 @@ def build_summary(run_paths: dict[str, str], comparisons: Sequence[dict]) -> dic
     return {"runs": summaries, "comparisons": deltas}
 
 
+def verify_summary(saved: dict, computed: dict, prefix: str = "") -> None:
+    """Check regenerated evidence, allowing roundoff in SciPy's binomial tails."""
+    if saved.keys() != computed.keys():
+        raise ValueError(f"Summary keys changed at {prefix or 'root'}.")
+    for key, expected in saved.items():
+        path = f"{prefix}.{key}" if prefix else key
+        actual = computed[key]
+        if isinstance(expected, dict) and isinstance(actual, dict):
+            verify_summary(expected, actual, path)
+        elif key == "exact_p_value" and math.isclose(expected, actual, rel_tol=1e-12):
+            continue
+        elif expected != actual:
+            raise ValueError(f"Summary changed at {path}: expected {expected!r}, got {actual!r}.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
@@ -305,6 +321,9 @@ def main() -> None:
     source.add_argument("--manifest", type=Path, help="Versioned run paths and paired comparisons")
     parser.add_argument("--compare", nargs=2, action="append", metavar=("AFTER", "BEFORE"))
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--check", type=Path, help="Verify the calculations against a saved summary"
+    )
     args = parser.parse_args()
     if args.manifest:
         if args.compare:
@@ -317,7 +336,10 @@ def main() -> None:
         if len(paths) != len(args.run):
             parser.error("Run labels must be distinct.")
         comparisons = [{"after": after, "before": before} for after, before in (args.compare or [])]
-    write_json(args.output, build_summary(paths, comparisons))
+    summary = build_summary(paths, comparisons)
+    if args.check:
+        verify_summary(json.loads(args.check.read_text()), summary)
+    write_json(args.output, summary)
 
 
 if __name__ == "__main__":

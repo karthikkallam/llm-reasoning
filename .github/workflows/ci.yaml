@@ -34,8 +34,8 @@ jobs:
           for analysis in pilot validation prompt policy-validation heldout; do
             uv run --no-sync python -m llm_reasoning.study.analyze \
               --manifest "configs/v3/$analysis-analysis.json" \
+              --check "results/v3/$analysis-summary.json" \
               --output "$RUNNER_TEMP/$analysis-summary.json"
-            cmp "results/v3/$analysis-summary.json" "$RUNNER_TEMP/$analysis-summary.json"
           done
       - name: Recompute both policy selections and native rollout scores
         run: |

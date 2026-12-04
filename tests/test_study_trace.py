@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from llm_reasoning.dataset import Benchmark
-from llm_reasoning.study.analyze import load_run, paired_delta, regrade
+from llm_reasoning.study.analyze import load_run, paired_delta, regrade, verify_summary
 from llm_reasoning.study.audit_v1 import audit
 from llm_reasoning.study.trace import ExpectedCall, call_metrics, relaxed_answer
 from llm_reasoning.tools import Episode, make_call
@@ -75,3 +75,13 @@ def test_exact_paired_test_counts_only_disagreements():
     result = paired_delta(treatment, baseline)
     assert result["gained"] == 4 and result["lost"] == 0
     assert result["exact_p_value"] == 0.125
+
+
+def test_summary_verification_allows_only_binomial_roundoff():
+    saved = {"pair": {"gained": 86, "lost": 44, "exact_p_value": 0.0002895487737632642}}
+    same = {"pair": {**saved["pair"], "exact_p_value": 0.0002895487737632644}}
+    verify_summary(saved, same)
+    with pytest.raises(ValueError, match=r"pair\.gained"):
+        verify_summary(saved, {"pair": {**same["pair"], "gained": 85}})
+    with pytest.raises(ValueError, match=r"pair\.exact_p_value"):
+        verify_summary(saved, {"pair": {**same["pair"], "exact_p_value": 0.00029}})
