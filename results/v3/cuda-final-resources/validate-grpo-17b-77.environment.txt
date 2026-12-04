@@ -1,0 +1,23 @@
+f07b5974ea403c7372fb6ec6a7a54fc92d9f11ab
+Linux bcff479b81b9 6.8.0-138-generic #138~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Fri Aug  7 13:43:15 UTC  x86_64 x86_64 x86_64 GNU/Linux
+Fri Dec  4 00:07:00 2026
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 595.112.07             Driver Version: 595.112.07     CUDA Version: 13.2     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA GeForce RTX 4090        On  |   00000000:03:00.0 Off |                  Off |
+| 30%   40C    P2             93W /  450W |       1MiB /  24564MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+command: .venv/bin/python -u -m llm_reasoning.study.evaluate --suite v3 --model 1.7b --model-path models/qwen3-1.7b --device cuda --adapter runs/v3/grpo-17b-77/adapter --split validation --panel configs/v3/validation-panel.json --seed 42 --tokens 640 --condition tool_shot --output runs/v3/policy-validation/grpo-17b-77

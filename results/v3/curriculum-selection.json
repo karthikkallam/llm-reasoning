@@ -1,0 +1,39 @@
+{
+  "adapter_sha256": "b433100f54ed47bf69ff38816da4b64262939b81cc2f59ce932d4b01310c399b",
+  "choices": [
+    {
+      "draws": 4,
+      "groups": 32,
+      "groups_with_exact_solve": 21,
+      "profile": "wide",
+      "useful_spans": 15
+    }
+  ],
+  "passed": true,
+  "task_ids": [
+    "train-audit-006",
+    "train-exposure-179",
+    "train-lookahead-402",
+    "train-options-048",
+    "train-audit-020",
+    "train-exposure-033",
+    "train-lookahead-019",
+    "train-options-050",
+    "train-audit-083",
+    "train-exposure-062",
+    "train-lookahead-183",
+    "train-options-196",
+    "train-audit-228",
+    "train-exposure-146",
+    "train-lookahead-121",
+    "train-options-289"
+  ],
+  "verified_rollouts": 128,
+  "winner": {
+    "draws": 4,
+    "groups": 16,
+    "groups_with_exact_solve": 12,
+    "profile": "wide",
+    "useful_spans": 12
+  }
+}

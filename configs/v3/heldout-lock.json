@@ -1,0 +1,79 @@
+{
+  "arms": [
+    {
+      "label": "upstream-17b",
+      "model": "1.7b",
+      "replay": true
+    },
+    {
+      "adapter": "runs/v3/sft-tools-1536-42/adapter",
+      "adapter_sha256": "b433100f54ed47bf69ff38816da4b64262939b81cc2f59ce932d4b01310c399b",
+      "label": "sft-17b",
+      "model": "1.7b",
+      "replay": true
+    },
+    {
+      "label": "upstream-4b",
+      "model": "4b"
+    },
+    {
+      "adapter": "runs/v3/continued-17b-42/adapter",
+      "adapter_sha256": "ab7163e977e712632d9bca0ce423c7a52e8db2cb2ed038a45c536a1a6c57c601",
+      "label": "continued-17b",
+      "model": "1.7b"
+    },
+    {
+      "adapter": "runs/v3/grpo-17b-42/adapter",
+      "adapter_sha256": "ea381c409c6fc19a244552dea03d872b8ba9d64de533210b3561d1299afed341",
+      "label": "grpo-17b",
+      "model": "1.7b"
+    }
+  ],
+  "condition": "tool_shot",
+  "dataset_sha256": "ce60c386c94d2d1148a4edd1ab41ff63e9592c08687bebb8570a9fad7f796193",
+  "development_results": {
+    "continued-17b-42": {
+      "correct_fields": 280,
+      "solved": 75
+    },
+    "continued-17b-77": {
+      "correct_fields": 286,
+      "solved": 79
+    },
+    "grpo-17b-42": {
+      "correct_fields": 281,
+      "reward_audit": {
+        "exact_rollouts": 24,
+        "regraded_rollouts": 128,
+        "repeated_step_records": 0,
+        "reward_ties": 3,
+        "steps": 16,
+        "unapplied_groups": 0
+      },
+      "solved": 74
+    },
+    "grpo-17b-77": {
+      "correct_fields": 290,
+      "reward_audit": {
+        "exact_rollouts": 19,
+        "regraded_rollouts": 128,
+        "repeated_step_records": 0,
+        "reward_ties": 3,
+        "steps": 16,
+        "unapplied_groups": 0
+      },
+      "solved": 78
+    }
+  },
+  "panel": "configs/v3/test-panel.json",
+  "policy_selection": {
+    "method": "curriculum",
+    "rollouts": 8,
+    "sampling": "wide"
+  },
+  "replay_panel": "configs/v3/replay-panel.json",
+  "sampling": "default",
+  "seed": 42,
+  "source_commit": "f07b5974ea403c7372fb6ec6a7a54fc92d9f11ab",
+  "tokens": 640
+}

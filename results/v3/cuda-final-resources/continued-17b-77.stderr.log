@@ -1,0 +1,23 @@
+
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]
+Loading weights:   1%|          | 3/311 [00:00<00:10, 29.34it/s]
+Loading weights:  37%|███▋      | 114/311 [00:00<00:00, 652.71it/s]
+Loading weights:  72%|███████▏  | 224/311 [00:00<00:00, 850.46it/s]
+Loading weights: 100%|██████████| 311/311 [00:00<00:00, 802.86it/s]
+
+Truncating train dataset:   0%|          | 0/16 [00:00<?, ? examples/s]
+Truncating train dataset: 100%|██████████| 16/16 [00:00<00:00, 2860.08 examples/s]
+
+Dropping fully masked examples from train dataset:   0%|          | 0/16 [00:00<?, ? examples/s]
+Dropping fully masked examples from train dataset: 100%|██████████| 16/16 [00:00<00:00, 6628.04 examples/s]
+/workspace/llm-reasoning-study/repo/.venv/lib/python3.12/site-packages/peft/utils/save_and_load.py:364: UserWarning: Could not find a config file in Qwen/Qwen3-1.7B - will assume that the vocabulary was not modified.
+  warnings.warn(
+/workspace/llm-reasoning-study/repo/.venv/lib/python3.12/site-packages/peft/utils/save_and_load.py:364: UserWarning: Could not find a config file in Qwen/Qwen3-1.7B - will assume that the vocabulary was not modified.
+  warnings.warn(
+/workspace/llm-reasoning-study/repo/.venv/lib/python3.12/site-packages/peft/utils/save_and_load.py:364: UserWarning: Could not find a config file in Qwen/Qwen3-1.7B - will assume that the vocabulary was not modified.
+  warnings.warn(
+/workspace/llm-reasoning-study/repo/.venv/lib/python3.12/site-packages/peft/utils/save_and_load.py:364: UserWarning: Could not find a config file in Qwen/Qwen3-1.7B - will assume that the vocabulary was not modified.
+  warnings.warn(
+/workspace/llm-reasoning-study/repo/.venv/lib/python3.12/site-packages/peft/utils/save_and_load.py:364: UserWarning: Could not find a config file in Qwen/Qwen3-1.7B - will assume that the vocabulary was not modified.
+  warnings.warn(
+Wall 18.214 seconds, user 17.931 seconds, system 4.346 seconds

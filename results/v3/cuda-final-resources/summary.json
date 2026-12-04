@@ -1,0 +1,86 @@
+{
+  "hourly_usd": 0.89,
+  "jobs": {
+    "continued-17b-42": {
+      "device_peak_mib": 4850,
+      "end_to_end_seconds": 17.973,
+      "samples": 18
+    },
+    "continued-17b-77": {
+      "device_peak_mib": 4850,
+      "end_to_end_seconds": 18.214,
+      "samples": 19
+    },
+    "curriculum-probe": {
+      "device_peak_mib": 5191,
+      "end_to_end_seconds": 661.556,
+      "samples": 662
+    },
+    "grpo-17b-42": {
+      "device_peak_mib": 11602,
+      "end_to_end_seconds": 271.235,
+      "samples": 272
+    },
+    "grpo-17b-77": {
+      "device_peak_mib": 11469,
+      "end_to_end_seconds": 299.215,
+      "samples": 300
+    },
+    "heldout-continued-17b": {
+      "device_peak_mib": 5193,
+      "end_to_end_seconds": 3435.907,
+      "samples": 3435
+    },
+    "heldout-grpo-17b": {
+      "device_peak_mib": 5193,
+      "end_to_end_seconds": 3190.155,
+      "samples": 3190
+    },
+    "heldout-sft-17b": {
+      "device_peak_mib": 4818,
+      "end_to_end_seconds": 2882.457,
+      "samples": 2882
+    },
+    "heldout-upstream-17b": {
+      "device_peak_mib": 5063,
+      "end_to_end_seconds": 1474.813,
+      "samples": 1475
+    },
+    "heldout-upstream-4b": {
+      "device_peak_mib": 10489,
+      "end_to_end_seconds": 2129.487,
+      "samples": 2129
+    },
+    "reproduction-sft-17b": {
+      "device_peak_mib": 4802,
+      "end_to_end_seconds": 408.727,
+      "samples": 409
+    },
+    "reproduction-upstream-17b": {
+      "device_peak_mib": 5065,
+      "end_to_end_seconds": 220.082,
+      "samples": 221
+    },
+    "validate-continued-17b-42": {
+      "device_peak_mib": 4802,
+      "end_to_end_seconds": 741.102,
+      "samples": 741
+    },
+    "validate-continued-17b-77": {
+      "device_peak_mib": 4802,
+      "end_to_end_seconds": 680.928,
+      "samples": 681
+    },
+    "validate-grpo-17b-42": {
+      "device_peak_mib": 5191,
+      "end_to_end_seconds": 751.272,
+      "samples": 752
+    },
+    "validate-grpo-17b-77": {
+      "device_peak_mib": 5193,
+      "end_to_end_seconds": 674.735,
+      "samples": 675
+    }
+  },
+  "sampling_seconds": 1
+}

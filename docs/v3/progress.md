@@ -6,8 +6,8 @@
 | Holdout | Independently verify 800 fresh cases and fix the 512-task paired panel | Frozen and checked |
 | Supervision | Check masked targets and compare original and grounded trajectories on validation | Standard trajectories led both matched comparisons |
 | Scale | Fit the selected recipe on substantially more of the 4,000 training cases | Completed 1,536 cases and selected step 384 on validation |
-| Policy | Probe reward variation and compare with continued supervision using matched tasks | Balanced probe fell short, focused training screen prepared |
-| Evidence | Evaluate the matched panel and independently regrade the raw traces | Pending checkpoint and decoding selection |
+| Policy | Probe reward variation and compare with continued supervision using matched tasks | Both objectives ran for two seeds, with native rollout and validation regrades |
+| Evidence | Evaluate the matched panel and independently regrade the raw traces | Five 512-task runs and two 64-task reruns verified |
 | Release | Reproduce from a clean checkout, verify CI, and publish the data and adapters | Pending results |
 
 ## Runs and decisions
@@ -35,6 +35,8 @@
 - Seed 77 finished the same 1,536 training cases and 384 updates. Its adapter SHA-256 is `7f9c34c5cb6d590b38146be4e01c64b471f87bb65ab0b1511935ea13c5e29755`. The fit took 523.167 seconds end to end and peaked at 4,940 MiB in the device samples. The adapter solved 91/128 on the fixed validation panel, with 323 correct fields and 128 strict submissions. [Replication training receipt](../../results/v3/sft-tools-1536-77), [Replication validation](../../results/v3/validation/cuda-sft-384-77/tools)
 - The common prompt comparison regraded 192 trials across two prompts and three checkpoints. Adding one verified training demonstration increased aggregate exact solves from 30/96 to 41/96. Upstream 1.7B increased from 3 to 8 and upstream 4B increased from 2 to 11 on the 32-task panel. The supervised model moved from 25 to 22. Use the demonstration condition for each model in the final comparison. The training-only rollout probe started after these validation runs. [Prompt selection](../../configs/v3/prompt-selection.json), [Prompt traces and comparisons](../../results/v3/prompt-summary.json)
 - The balanced policy probe replayed all 256 rollouts. Wider sampling at eight draws produced six useful reward spans among 16 prompts, short of the threshold of eight. Eight of the ten tied groups always received full reward. The extra workflow terms kept the same tie count as grade-only rewards on these groups. The follow-up draws from previously unseen training examples in the four lowest-scoring families from development. [Balanced probe receipt](../../results/v3/probe-selection.json), [Frozen curriculum panel](../../configs/v3/curriculum-panel.json)
+- The focused screen replayed 128 training rollouts. Fifteen candidate groups had useful spans. The within-family ranking put 12 useful groups in the selected 16, which cleared the gate. Both GRPO seeds finished 16 updates and each had three native reward ties. Continued SFT used the same 16 training IDs in both seeds. [Curriculum selection](../../results/v3/curriculum-selection.json), [Native training records](../../results/v3/policy-training)
+- Both policy seeds solved one fewer validation task than their matching supervised continuation, with small improvements in correct fields. The frozen protocol recorded the selected prompt and exact weights before the holdout run. All five arms completed 512 tasks. The supervised checkpoint solved 190, upstream 1.7B solved 80, and upstream 4B solved 148. Both 64-case reruns reproduced the original generations, submissions and grades exactly. [Policy validation](../../results/v3/policy-validation-summary.json), [Held-out lock](../../configs/v3/heldout-lock.json), [Held-out summary](../../results/v3/heldout-summary.json), [Reproduction](../../results/v3/reproduction.json)
 
 ## Resume
 

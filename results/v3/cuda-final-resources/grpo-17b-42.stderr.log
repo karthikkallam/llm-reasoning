@@ -1,0 +1,20 @@
+
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/311 [00:00<00:41,  7.41it/s]
+Loading weights:  27%|██▋       | 83/311 [00:00<00:00, 423.88it/s]
+Loading weights:  60%|█████▉    | 186/311 [00:00<00:00, 676.12it/s]
+Loading weights:  87%|████████▋ | 270/311 [00:00<00:00, 735.54it/s]
+Loading weights: 100%|██████████| 311/311 [00:00<00:00, 636.53it/s]
+/workspace/llm-reasoning-study/repo/src/llm_reasoning/study/grpo.py:214: UserWarning: You are using 'environment_factory', which is an experimental feature. This API may change or be removed at any time without prior notice. Silence this warning by setting environment variable TRL_EXPERIMENTAL_SILENCE=1.
+  trainer = GRPOTrainer(
+/workspace/llm-reasoning-study/repo/.venv/lib/python3.12/site-packages/peft/utils/save_and_load.py:364: UserWarning: Could not find a config file in Qwen/Qwen3-1.7B - will assume that the vocabulary was not modified.
+  warnings.warn(
+/workspace/llm-reasoning-study/repo/.venv/lib/python3.12/site-packages/peft/utils/save_and_load.py:364: UserWarning: Could not find a config file in Qwen/Qwen3-1.7B - will assume that the vocabulary was not modified.
+  warnings.warn(
+/workspace/llm-reasoning-study/repo/.venv/lib/python3.12/site-packages/peft/utils/save_and_load.py:364: UserWarning: Could not find a config file in Qwen/Qwen3-1.7B - will assume that the vocabulary was not modified.
+  warnings.warn(
+/workspace/llm-reasoning-study/repo/.venv/lib/python3.12/site-packages/peft/utils/save_and_load.py:364: UserWarning: Could not find a config file in Qwen/Qwen3-1.7B - will assume that the vocabulary was not modified.
+  warnings.warn(
+/workspace/llm-reasoning-study/repo/.venv/lib/python3.12/site-packages/peft/utils/save_and_load.py:364: UserWarning: Could not find a config file in Qwen/Qwen3-1.7B - will assume that the vocabulary was not modified.
+  warnings.warn(
+Wall 271.235 seconds, user 192.126 seconds, system 85.846 seconds

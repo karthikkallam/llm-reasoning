@@ -1,0 +1,18 @@
+{
+  "arms_checked": 5,
+  "panel_size": 512,
+  "replays": {
+    "sft-17b": {
+      "matching_grades": 64,
+      "matching_raw_generations": 64,
+      "matching_submissions": 64,
+      "tasks": 64
+    },
+    "upstream-17b": {
+      "matching_grades": 64,
+      "matching_raw_generations": 64,
+      "matching_submissions": 64,
+      "tasks": 64
+    }
+  }
+}

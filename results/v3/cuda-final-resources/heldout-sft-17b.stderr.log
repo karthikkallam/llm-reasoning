@@ -1,0 +1,8 @@
+
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]
+Loading weights:   1%|          | 2/311 [00:00<00:19, 16.12it/s]
+Loading weights:  29%|██▉       | 91/311 [00:00<00:00, 479.84it/s]
+Loading weights:  58%|█████▊    | 180/311 [00:00<00:00, 655.17it/s]
+Loading weights:  86%|████████▌ | 266/311 [00:00<00:00, 731.49it/s]
+Loading weights: 100%|██████████| 311/311 [00:00<00:00, 652.68it/s]
+Wall 2882.457 seconds, user 2750.360 seconds, system 136.783 seconds

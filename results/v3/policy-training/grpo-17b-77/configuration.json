@@ -1,0 +1,43 @@
+{
+  "base_model": "Qwen/Qwen3-1.7B",
+  "base_revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "dataset_sha256": "ce60c386c94d2d1148a4edd1ab41ff63e9592c08687bebb8570a9fad7f796193",
+  "initial_adapter_sha256": "b433100f54ed47bf69ff38816da4b64262939b81cc2f59ce932d4b01310c399b",
+  "phase": "grpo",
+  "settings": {
+    "beta": 0.01,
+    "completion_tokens": 640,
+    "curriculum": false,
+    "learning_rate": 2e-05,
+    "rollouts": 8,
+    "sampling": "wide",
+    "sampling_options": {
+      "temperature": 1.05,
+      "top_k": 50,
+      "top_p": 0.97
+    },
+    "save_steps": 4,
+    "seed": 77,
+    "semantic": false,
+    "steps": 16,
+    "workflow_reward": true
+  },
+  "task_ids": [
+    "train-audit-006",
+    "train-exposure-179",
+    "train-lookahead-402",
+    "train-options-048",
+    "train-audit-020",
+    "train-exposure-033",
+    "train-lookahead-019",
+    "train-options-050",
+    "train-audit-083",
+    "train-exposure-062",
+    "train-lookahead-183",
+    "train-options-196",
+    "train-audit-228",
+    "train-exposure-146",
+    "train-lookahead-121",
+    "train-options-289"
+  ]
+}

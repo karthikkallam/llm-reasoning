@@ -1,0 +1,10 @@
+
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]
+Loading weights:   8%|▊         | 33/398 [00:00<00:01, 326.03it/s]
+Loading weights:  23%|██▎       | 92/398 [00:00<00:00, 476.92it/s]
+Loading weights:  38%|███▊      | 152/398 [00:00<00:00, 531.11it/s]
+Loading weights:  54%|█████▍    | 214/398 [00:00<00:00, 556.40it/s]
+Loading weights:  70%|███████   | 279/398 [00:00<00:00, 587.05it/s]
+Loading weights:  86%|████████▋ | 344/398 [00:00<00:00, 605.11it/s]
+Loading weights: 100%|██████████| 398/398 [00:00<00:00, 572.98it/s]
+Wall 2129.487 seconds, user 1880.934 seconds, system 248.408 seconds
