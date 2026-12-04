@@ -8,7 +8,7 @@
 | Scale | Fit the selected recipe on substantially more of the 4,000 training cases | Completed 1,536 cases and selected step 384 on validation |
 | Policy | Probe reward variation and compare with continued supervision using matched tasks | Both objectives ran for two seeds, with native rollout and validation regrades |
 | Evidence | Evaluate the matched panel and independently regrade the raw traces | Five 512-task runs and two 64-task reruns verified |
-| Release | Reproduce from a clean checkout, verify CI, and publish the data and adapters | Pending results |
+| Release | Reproduce from a clean checkout, verify CI, and publish the data and adapters | Model and dataset packages verified offline. GitHub carries the archives |
 
 ## Runs and decisions
 
@@ -37,6 +37,8 @@
 - The balanced policy probe replayed all 256 rollouts. Wider sampling at eight draws produced six useful reward spans among 16 prompts, short of the threshold of eight. Eight of the ten tied groups always received full reward. The extra workflow terms kept the same tie count as grade-only rewards on these groups. The follow-up draws from previously unseen training examples in the four lowest-scoring families from development. [Balanced probe receipt](../../results/v3/probe-selection.json), [Frozen curriculum panel](../../configs/v3/curriculum-panel.json)
 - The focused screen replayed 128 training rollouts. Fifteen candidate groups had useful spans. The within-family ranking put 12 useful groups in the selected 16, which cleared the gate. Both GRPO seeds finished 16 updates and each had three native reward ties. Continued SFT used the same 16 training IDs in both seeds. [Curriculum selection](../../results/v3/curriculum-selection.json), [Native training records](../../results/v3/policy-training)
 - Both policy seeds solved one fewer validation task than their matching supervised continuation, with small improvements in correct fields. The frozen protocol recorded the selected prompt and exact weights before the holdout run. All five arms completed 512 tasks. The supervised checkpoint solved 190, upstream 1.7B solved 80, and upstream 4B solved 148. Both 64-case reruns reproduced the original generations, submissions and grades exactly. [Policy validation](../../results/v3/policy-validation-summary.json), [Held-out lock](../../configs/v3/heldout-lock.json), [Held-out summary](../../results/v3/heldout-summary.json), [Reproduction](../../results/v3/reproduction.json)
+- The first Linux regrade compared the JSON byte for byte and found an architecture-dependent difference in the last digits of SciPy's binomial p-value. The verification now permits a relative tolerance of `1e-12` for that field and keeps the exact checks on the rest of the summary. [Original Linux run](https://github.com/karthikkallam/llm-reasoning/actions/runs/47273723958)
+- The GPU host was removed after all four continuation and policy adapters and their optimizer checkpoints were checksum-verified. The $7.65 prepaid charge includes the hardware pilot, both main supervised fits, both policy seeds, evaluation and recovery transfers. The public release uses the `llm-reasoning` name. [Compute receipt](../../results/v3/cuda-final-resources/billing.json), [Versioned release](https://github.com/karthikkallam/llm-reasoning/releases/tag/v0.4.0)
 
 ## Resume
 

@@ -1,6 +1,8 @@
 # Scaling supervised tool use on Qwen3
 
-The previous study found that a small adapter could call the right calculator and still fail to submit the right answer. This study tests whether more supervised trajectories help a larger model complete the whole workflow. We compare Qwen3-1.7B at several training exposures, test a larger upstream Qwen checkpoint under the same agent, and audit the points where information is lost. [V2 study](../v2/report.md), [Qwen3 technical report](https://arxiv.org/abs/2505.09388)
+One supervised pass over 1,536 verified tool trajectories brought Qwen3-1.7B to 190 of 512 exact solutions on a fresh holdout. Upstream 1.7B solved 80 and upstream 4B solved 148 under the same prompt, calculator and decoding contract. The 4B checkpoint led on shifted workflows and solved tasks faster in aggregate. A targeted curriculum produced varied rewards for GRPO, which finished three solves behind the original supervised checkpoint. [Held-out analysis](../../results/v3/heldout-summary.json), [Qwen3 technical report](https://arxiv.org/abs/2505.09388)
+
+The V2 study found that a small adapter could call the right calculator and still fail to submit the right answer. Here we scale the supervision, measure retention after additional updates, and follow particular values across model turns to locate errors. [V2 study](../v2/report.md)
 
 ## Task design and evaluation
 
@@ -46,9 +48,13 @@ One pass over 1,536 training cases used 38.4% of the original training set. The 
 | 1,024 | 256 | 90/128 | 322/384 | 5.60 |
 | 1,536 | 384 | 95/128 | 329/384 | 6.10 |
 
+![Validation accuracy and field accuracy at three checkpoints and the upstream baseline, with a second training seed at the final checkpoint](../../results/v3/figures/checkpoint-validation.png)
+
 These are successive portions of one shuffled training epoch. The last checkpoint led on the predeclared accuracy ranking and submitted all 128 answers in the required format. It passed 127 of 128 dependent values from correct prior observations. The largest remaining family-level gaps were audits, hedges and option pricing, with 6, 5 and 8 solves out of 16. The saved checkpoint includes the optimizer and random state alongside the adapter. [Validation selection](../../configs/v3/sft-selection.json), [Archive receipt](../../results/v3/sft-tools-1536-42/resume-archive.json)
 
 Against upstream on the same CUDA panel, step 384 gained 84 exact solutions and lost zero. The paired difference was 65.625 percentage points with a 95% interval from 58.594 to 71.875 points. End-to-end throughput was 7.23 exact solutions per minute for the adapter and 1.33 for upstream, using the summed episode time. This panel was used for checkpoint selection. It also met the condition for a separate rollout diversity probe before policy training. [Regraded validation](../../results/v3/validation-summary.json), [Supervised gate](../../results/v3/policy-sft-gate.json)
+
+Both models submitted strict JSON on 19 tasks. Upstream solved 11 of those tasks and SFT solved 17. The other 78 gains came on tasks where upstream had no strict submission, and the relaxed parser found no additional exact upstream answers. A trace-level comparison shows improvement before the last turn. The number of correct-source handoffs rose from 58 to 127 out of 128, and the number of tasks with every expected tool step correct rose from 17 to 108. These differences describe where behavior changed. Breaking the improvement into causal effects would require fixing the tool decisions and submission interface in separate interventions. [Upstream traces](../../results/v3/validation/cuda-upstream-17b-42/tools), [Selected checkpoint traces](../../results/v3/validation/cuda-sft-384-42/tools)
 
 The second training seed reached 91/128 exact and 323/384 correct fields with the same 1,536 cases and settings. Compared with the selected seed, it gained zero tasks and lost four. The exact matched-pair p-value was 0.125. This measures repeatability on the selection panel for two training seeds. [Replication training receipt](../../results/v3/sft-tools-1536-77), [Matched validation](../../results/v3/validation-summary.json)
 
@@ -73,21 +79,95 @@ We drew up to eight trajectories per prompt from the selected adapter on 16 trai
 | Wider | 4 | 11/16 | 9 | 5/16 | 47/64 |
 | Wider | 8 | 10/16 | 8 | 6/16 | 89/128 |
 
-Grading alone, adding argument credit, and adding the workflow terms produced the same number of tied groups in this screen. In the wider eight-draw run, eight groups always received full credit. The other two ties had no exact solutions and repeated partial-credit outcomes. Wider sampling increased the number of distinct trajectories from 26 to 40 at eight draws. More trajectories alone still left most groups without a useful learning signal.
+Grading alone, adding argument credit, and adding the workflow terms produced the same number of tied groups in this screen. In the wider eight-draw run, eight groups always received full credit. The other two ties had no exact solutions and repeated partial-credit outcomes. At eight draws, the total number of distinct trajectories counted within prompts rose from 26 with default sampling to 40 with wider sampling. More trajectories alone still left most groups without a useful learning signal.
 
 The follow-up concentrates on audits, hedging, look-ahead, and options, the four weakest families on the supervised selection panel. It samples only training cases that were outside the original fit and balanced probe. This is a targeted curriculum screen, so its reward diversity measures the selected mix. [Follow-up design](protocol.md), [Frozen candidate panel](../../configs/v3/curriculum-panel.json)
 
-## Reproduce the pilot analysis
+## GRPO and continued supervision
+
+Four wider-sampling draws produced useful variation on 15 of 32 curriculum candidates. The fixed ranking selected 16 prompts, 12 of which cleared the span threshold. Starting from the same supervised weights, both treatment arms used those 16 prompts and 16 updates at a learning rate of 0.00002. GRPO used eight native rollouts per prompt, the workflow reward, and a KL coefficient of 0.01 against the frozen supervised initializer. The control applied the original supervised objective to one verified trajectory per prompt. [Selection receipt](../../results/v3/curriculum-selection.json), [Archived curriculum draws](../../results/v3/curriculum-probe), [Training records](../../results/v3/policy-training)
+
+| Seed and objective | Exact validation tasks | Correct fields | Fit wall seconds | Peak sampled MiB |
+| --- | ---: | ---: | ---: | ---: |
+| 42, continued SFT | 75/128 | 280/384 | 17.97 | 4,850 |
+| 42, GRPO | 74/128 | 281/384 | 271.24 | 11,602 |
+| 77, continued SFT | 79/128 | 286/384 | 18.21 | 4,850 |
+| 77, GRPO | 78/128 | 290/384 | 299.22 | 11,469 |
+
+The independent native rollout audit found three tied updates in each 16-step policy run. Seeds 42 and 77 produced 24 and 19 exact completions out of 128 native rollouts. Both had nonzero recorded gradient norms on all 16 updates with KL enabled. Rollout lengths include tool responses, so the native 640-token cap and the evaluation cap of 640 generated tokens constrain different quantities. In each seed, GRPO gained three validation solves and lost four against the control. The paired difference was −0.78 percentage points with a 95% interval of [−4.69, 3.12]. The policy fit took about 15 to 16 times as long end to end as the corresponding control. [Validation pairs](../../results/v3/policy-validation-summary.json), [Native regrades](../../results/v3/policy-training), [Device and timing records](../../results/v3/cuda-final-resources/summary.json)
+
+The curriculum established a usable reward signal. It also concentrated the updates on four families and reused a single schedule of 16 tasks. The native tie rates measure those runs on the selected mix. The experiment leaves reward weight and KL sensitivity unresolved.
+
+## Fresh matched holdout
+
+The held-out lock records the source revision, the three tested adapter hashes, the prompt selection and the fixed test and replay panels. The recorded source pins both upstream checkpoint revisions. Every model saw exactly the same 512 task IDs with one training demonstration per question, non-thinking generation and the same sampler. The independent audit replayed all 2,560 held-out episodes. Separate 64-task runs reproduced the generation strings, final submissions and grades for both upstream and supervised 1.7B on all 128 repeated episodes. [Frozen lock](../../configs/v3/heldout-lock.json), [Matched analysis](../../results/v3/heldout-summary.json), [Rerun receipt](../../results/v3/reproduction.json)
+
+| Checkpoint | Exact / 512 | Fields / 1,536 | Familiar / 256 | Shifted / 256 | Strict format / 512 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Upstream 1.7B | 80 | 559 | 73 | 7 | 448 |
+| Upstream 4B | 148 | 749 | 100 | 48 | 450 |
+| 1.7B SFT | 190 | 895 | 153 | 37 | 512 |
+| 1.7B continued SFT | 183 | 891 | 152 | 31 | 512 |
+| 1.7B GRPO | 187 | 897 | 153 | 34 | 512 |
+
+![Exact accuracy on familiar and shifted tasks across five matched checkpoints](../../results/v3/figures/heldout-by-regime.png)
+
+SFT gained 21.48 percentage points over upstream 1.7B, with a paired 95% interval of [18.75, 24.22]. It gained 8.20 points over 4B, with an interval of [5.08, 11.33]. The comparison with 4B changes by regime. SFT solved 53 more familiar cases and 11 fewer shifted cases. The largest shifted difference came from the feed-recovery tasks, where 4B solved 29 of 32 and SFT solved zero. SFT solved 29 of 32 shifted hypothesis-testing tasks, against 12 for 4B. These are different transfer failures hidden by the aggregate scores.
+
+GRPO gained four exact solutions against continued SFT, a difference of 0.78 points with interval [−0.78, 2.34]. It solved three fewer tasks than the original supervised checkpoint, a difference of −0.59 points with interval [−2.34, 1.17]. Its two extra correct fields relative to the original checkpoint did not produce an increase in fully correct answers. The replayed rollouts verify that most groups supplied varied reward. The matched holdout leaves an advantage for this policy recipe unestablished. [Paired comparisons](../../results/v3/heldout-summary.json)
+
+| Checkpoint | Median seconds | P95 seconds | Exact solves per minute | Peak sampled MiB |
+| --- | ---: | ---: | ---: | ---: |
+| Upstream 1.7B | 2.82 | 4.77 | 3.27 | 5,063 |
+| Upstream 4B | 4.12 | 6.89 | 4.19 | 10,489 |
+| 1.7B SFT | 5.32 | 9.70 | 3.97 | 4,818 |
+| 1.7B continued SFT | 6.55 | 11.14 | 3.21 | 5,193 |
+| 1.7B GRPO | 6.09 | 10.52 | 3.53 | 5,193 |
+
+Each run used single-episode Transformers inference on the same RTX 4090 with the adapters unmerged. The 1.7B SFT process used less sampled device memory than the 4B process and reached higher overall accuracy, with longer typical latency and fewer exact solves per minute. Throughput divides the exact count by the sum of trial durations. The five holdout evaluation jobs took 3.64 GPU-hours including model load and report writing, equivalent to $3.24 at $0.89 per hour. The primary 1,536-case fit cost about $0.13 in direct runtime. Policy costs were approximately $0.067 and $0.074 by seed, against $0.0045 for each continuation fit. These job estimates separate fit and evaluation from host setup and time between runs. [CUDA receipts](../../results/v3/cuda-final-resources/summary.json)
+
+The total prepaid Runpod charge was $7.65, including setup, pilots, all evaluation and training jobs, and the time required to save artifacts and shut down the host. [Billing receipt](../../results/v3/cuda-final-resources/billing.json)
+
+### Three trace failures
+
+- **Final arithmetic.** In `test-options-3057`, SFT carried the correct volatility into put pricing and used the 31-day maturity and dividend yield correctly. The calculator returned $3.513484, and the model correctly reported 351.348 cents. Subtracting the 351-cent quote gives +0.348 cents. The model submitted −35.482 cents. [SFT traces](../../results/v3/heldout/sft-17b/tool_shot)
+- **Error recovery.** In `test-revision-3050`, the feed requested `cents`. SFT retried with `usd` and computed volatility from prices absent from either observation. The 4B trace copied `cents`, retrieved the closing series and correctly converted the last reading of 9,053 cents to $90.53. [SFT traces](../../results/v3/heldout/sft-17b/tool_shot), [4B traces](../../results/v3/heldout/upstream-4b/tool_shot)
+- **Code diagnosis.** In `test-audit-3058`, the snippet truncates negative returns at zero. SFT recomputed the correct 51.770 bps dispersion and passed the threshold, then returned `none` for the defect. On the same prompt, upstream 4B identified asymmetric clipping and submitted all three fields correctly. [SFT traces](../../results/v3/heldout/sft-17b/tool_shot), [4B traces](../../results/v3/heldout/upstream-4b/tool_shot)
+
+### Limits of the comparison
+
+The holdout measures transfer between synthetic quantitative workflows with short tool sequences and explicit answer fields. The main comparison has one fitted seed per checkpoint and one generation seed per task. The two development replicates give a limited view of training variation. Task-level bootstrap intervals describe the recorded checkpoints, and their scope is the balanced benchmark panel. The workflow audit measures time ordering and numerical agreement. Testing causal reliance on observations would require interventions that alter the available observations. The measured CUDA latency also depends on the unmerged inference engine and the single-task workload.
+
+## Reproduce the analysis
 
 ```sh
 uv sync --locked
 uv run --no-sync llm-reasoning verify --data data/v3
 uv run --no-sync python -m llm_reasoning.study.analyze \
-  --manifest configs/v3/pilot-analysis.json --output /tmp/llm-reasoning-v3-pilot.json
-cmp results/v3/pilot-summary.json /tmp/llm-reasoning-v3-pilot.json
+  --manifest configs/v3/pilot-analysis.json --check results/v3/pilot-summary.json \
+  --output /tmp/llm-reasoning-v3-pilot.json
 uv run --no-sync python scripts/check_v3_probe.py results/v3/rollout-probe \
   --output /tmp/llm-reasoning-v3-probe.json
 cmp results/v3/probe-selection.json /tmp/llm-reasoning-v3-probe.json
+uv run --no-sync python scripts/check_v3_probe.py results/v3/curriculum-probe \
+  --curriculum-panel configs/v3/curriculum-panel.json --output /tmp/llm-reasoning-v3-curriculum.json
+cmp results/v3/curriculum-selection.json /tmp/llm-reasoning-v3-curriculum.json
+uv run --no-sync python -m llm_reasoning.study.analyze \
+  --manifest configs/v3/heldout-analysis.json --check results/v3/heldout-summary.json \
+  --output /tmp/llm-reasoning-v3-heldout.json
+uv run --no-sync python scripts/check_reproduction.py --root results/v3 \
+  --study-lock configs/v3/heldout-lock.json --output /tmp/llm-reasoning-v3-replay.json
+cmp results/v3/reproduction.json /tmp/llm-reasoning-v3-replay.json
+```
+
+The summary check compares the independently replayed counts, metrics and run settings exactly. It allows a relative tolerance of `1e-12` for the binomial p-values, which differed in the last digits between macOS and Linux.
+
+To regenerate the notebook tables and figures from the saved runs, install the locked analysis group and execute the notebook from the repository root. [Notebook](../../notebooks/study-v3.ipynb)
+
+```sh
+uv sync --locked --group analysis
+PYTHONPATH="$PWD/src" uv run --no-sync jupyter nbconvert --to notebook --execute \
+  --output study-v3-executed.ipynb --output-dir /tmp notebooks/study-v3.ipynb
 ```
 
 Run `uv sync --locked --extra training` to enable model fitting or dataset packaging. The Hub-ready package command reads both frozen manifests and verifies all three JSONL splits with Hugging Face Datasets offline.
@@ -134,3 +214,26 @@ cmp results/v3/validation-summary.json /tmp/llm-reasoning-v3-validation.json
 ```
 
 The first command writes new trial files under `runs/`. The second command regrades the original archives described by the validation manifest. [Pinned training configuration](../../results/v3/sft-tools-1536-42/configuration.json)
+
+### Repeat the matched continuation
+
+Use the verified primary adapter and the selected training IDs in `results/v3/curriculum-selection.json`. For seed 77, change the seed and both output directories. Set `WANDB_MODE=offline` to keep the GRPO logs local.
+
+```sh
+anchor=runs/v3/sft-tools-1536-42/adapter
+tasks=results/v3/curriculum-selection.json
+uv run --no-sync python -m llm_reasoning.study.train \
+  --benchmark data/v3 --model 1.7b --model-path models/qwen3-1.7b --device cuda \
+  --initializer "$anchor" --task-list "$tasks" --output runs/v3/continued-17b-42 \
+  --trajectory tools --lora-profile all-linear --examples-per-family 2 --steps 16 \
+  --batch 1 --accumulation 1 --seed 42 --learning-rate 0.00002 --save-steps 4 --no-wandb
+WANDB_MODE=offline uv run --no-sync python -m llm_reasoning.study.grpo \
+  --benchmark data/v3 --model 1.7b --model-path models/qwen3-1.7b --device cuda \
+  --initializer "$anchor" --task-list "$tasks" --output runs/v3/grpo-17b-42 \
+  --steps 16 --rollouts 8 --sampling wide --seed 42 --learning-rate 0.00002 \
+  --beta 0.01 --completion-tokens 640 --save-steps 4 --workflow-reward
+```
+
+To repeat inference, use the locked `tool_shot` condition and `configs/v3/test-panel.json`. Use `--split test --seed 42 --tokens 640` and the `--model` and `--adapter` from the lock. The upstream arms use their pinned base without an adapter. Repeating checkpoint selection requires the validation panels. [Run configurations](../../configs/v3), [Executed notebook](../../notebooks/study-v3.ipynb)
+
+The release carries the model-facing dataset, trained weights, full final optimizer states and checksums. The dataset and PEFT packages were validated offline. The unpacked supervised adapter also solved the release smoke task on Apple MPS, and its saved answer was independently regraded. Hub publication requires a write-authenticated Hugging Face session. [Release assets](https://github.com/karthikkallam/llm-reasoning/releases/tag/v0.4.0), [Supervised model card](../../adapters/v3-sft/README.md), [Policy model card](../../adapters/v3-policy/README.md), [Release smoke trace](../../results/v3/serving-smoke/unpacked-adapter/tool_shot)

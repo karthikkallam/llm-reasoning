@@ -1,3 +1,3 @@
 """A benchmark and post-training study for tool-augmented quantitative reasoning."""
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"

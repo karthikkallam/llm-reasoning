@@ -1,0 +1,11 @@
+{
+  "approved_max_usd": 15.0,
+  "billed_usd": 7.65,
+  "device": "NVIDIA GeForce RTX 4090",
+  "hourly_usd": 0.89,
+  "mode": "PREPAID",
+  "provider": "Runpod",
+  "remaining_balance_usd": 7.351971148,
+  "starting_balance_usd": 15,
+  "termination_verified_utc": "2026-12-04T05:32:28.352915+00:00"
+}
