@@ -1,7 +1,8 @@
 LLM Reasoning
 
-The Qwen team distributes Qwen/Qwen3-0.6B under the Apache License,
-Version 2.0. The released SFT and GRPO adapters use that base checkpoint.
-The upstream model card is available at https://huggingface.co/Qwen/Qwen3-0.6B.
+The Qwen team distributes Qwen/Qwen3-0.6B and Qwen/Qwen3-1.7B under
+the Apache License, Version 2.0. The V1 and V2 adapters use Qwen3-0.6B.
+The V3 adapters use Qwen3-1.7B. See the upstream model cards at
+https://huggingface.co/Qwen/Qwen3-0.6B and https://huggingface.co/Qwen/Qwen3-1.7B.
 
 The generated benchmark data is dedicated to the public domain under CC0 1.0.

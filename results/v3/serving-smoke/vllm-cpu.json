@@ -1,0 +1,98 @@
+{
+  "adapter_asset": "sft-tools-1536-42-adapter.tgz",
+  "health": {
+    "dataset_sha256": "ce60c386c94d2d1148a4edd1ab41ff63e9592c08687bebb8570a9fad7f796193",
+    "status": "ok"
+  },
+  "image": "vllm/vllm-openai-cpu:v0.33.0-x86_64",
+  "model": "Qwen/Qwen3-1.7B",
+  "platform": "GitHub-hosted Linux CPU, ubuntu-24.04",
+  "score": {
+    "field_accuracy": 1.0,
+    "fields": {
+      "binding": "correct",
+      "notional_kusd": "correct",
+      "volatility_pct": "correct"
+    },
+    "format_error": false,
+    "success": true,
+    "unexpected_fields": []
+  },
+  "solve": {
+    "answer": {
+      "answers": {
+        "binding": "cap",
+        "notional_kusd": 7.7,
+        "volatility_pct": 35.5217921
+      }
+    },
+    "elapsed_ms": 154717.326665,
+    "generated_tokens": 172,
+    "invocations": [
+      {
+        "call": {
+          "arguments": "{\"prices\": [127.0, 122.02, 123.19, 123.37, 120.22, 121.24], \"periods_per_year\": 252}",
+          "id": "call-0-0",
+          "name": "calculate_volatility"
+        },
+        "observation": {
+          "error": null,
+          "message": null,
+          "ok": true,
+          "value": {
+            "volatility": 0.3552179210430766
+          }
+        }
+      },
+      {
+        "call": {
+          "arguments": "{\"volatility\": 0.3552179210430766, \"annual_budget_usd\": 3700.0, \"cap_usd\": 7700}",
+          "id": "call-1-0",
+          "name": "size_position"
+        },
+        "observation": {
+          "error": null,
+          "message": null,
+          "ok": true,
+          "value": {
+            "binding": "cap",
+            "notional_usd": 7700.0
+          }
+        }
+      }
+    ],
+    "stop": "final",
+    "turns": [
+      {
+        "calls": [
+          {
+            "arguments": "{\"prices\": [127.0, 122.02, 123.19, 123.37, 120.22, 121.24], \"periods_per_year\": 252}",
+            "id": "call-0-0",
+            "name": "calculate_volatility"
+          }
+        ],
+        "content": "",
+        "tokens": 76
+      },
+      {
+        "calls": [
+          {
+            "arguments": "{\"volatility\": 0.3552179210430766, \"annual_budget_usd\": 3700.0, \"cap_usd\": 7700}",
+            "id": "call-1-0",
+            "name": "size_position"
+          }
+        ],
+        "content": "",
+        "tokens": 63
+      },
+      {
+        "calls": [],
+        "content": "{\"answers\":{\"binding\":\"cap\",\"notional_kusd\":7.7,\"volatility_pct\":35.5217921}}",
+        "tokens": 33
+      }
+    ]
+  },
+  "task_id": "validation-volatility-000",
+  "workflow_commit": "efa15f19fffd0b75e45c8271fdf00bcba20f63aa",
+  "workflow_run": "https://github.com/karthikkallam/llm-reasoning/actions/runs/47280849213"
+}

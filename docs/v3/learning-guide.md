@@ -1,6 +1,12 @@
 # Understand the larger-model study
 
-The [V2 guide](../v2/learning-guide.md) covers the agent loop and the mathematics behind the calculators. This guide follows the V3 training decisions through to the observed errors. Start with `validation-options-004` in the [executed notebook](../../notebooks/study-v3.ipynb).
+Read the recorded solution on `test-options-3015` to see the full V3 loop. Use `validation-options-004` in the notebook to see how the same workflow fails when the maturity and final arithmetic are wrong. [Solved walkthrough](demo.md), [Executed notebook](../../notebooks/study-v3.ipynb)
+
+## Trace the V3 implementation
+
+1. `StudyBenchmark` loads the original 4,000 training and 400 validation rows and the separately seeded 800 V3 test rows. The release records the 512 selected test IDs in `test-panel.json`, with 32 per family and regime. The prompt, reference answer, and verified procedure are separate records. [Benchmark loader](../../src/llm_reasoning/study/benchmark.py), [Locked panel](../../configs/v3/test-panel.json)
+2. `study.evaluate` supplies the task, typed calculator schemas, and one verified training example in `tool_shot` mode. `study.models` verifies the pinned weights and uses Qwen's non-thinking template. The runner gives each task up to four model turns, three calculator calls, and 640 generated tokens. It appends tool observations to the next model turn and saves per-task trials. [Evaluator](../../src/llm_reasoning/study/evaluate.py), [Model loader](../../src/llm_reasoning/study/models.py), [Agent loop](../../src/llm_reasoning/agent.py)
+3. `grading` checks the JSON contract and every requested field, using tolerances for numeric answers. `study.analyze` reparses saved generations and replays the calculator calls. `workflow.py` checks that a supplying observation was available before the model generated the consuming call and that the passed value agreed. This distinguishes a genuine observed handoff in Turn 2 from two dependent calls proposed together in Turn 1. [Grader](../../src/llm_reasoning/grading.py), [Archived regrader](../../src/llm_reasoning/study/analyze.py), [Workflow checks](../../src/llm_reasoning/study/workflow.py)
 
 ## Follow one number from prompt to answer
 
@@ -14,7 +20,7 @@ Recalculate the edge in two ways. Start with the value the model actually saw, 3
 
 `study.train` assembles verified conversations from training rows. The system message establishes the output contract and calculator inventory. The trajectory alternates assistant calls and tool responses, followed by the assistant's JSON. Qwen's chat template marks the assistant spans. In the larger models, we construct an explicit label tensor and use `-100` for positions excluded from cross-entropy. These tokens still enter the forward pass. The loss at the final answer can propagate through attention to the representations of earlier context tokens. [Supervision encoding](../../src/llm_reasoning/study/supervision.py)
 
-LoRA replaces a frozen projection $W$ with an effective $W + \alpha BA/r$ in the forward pass. The optimizer updates the two small matrices $A$ and $B$. Rank 16 sets their inner dimension. In the scaled fit, four batch-one microbatches contribute to each optimizer update. The final-run configuration lists 1,536 distinct examples and 384 updates. In the pilot ablation, we keep the tokenized messages and change which labels contribute to the loss. It separates the mask change from the prose and numeric-target changes in the grounded treatment. [Trainer](../../src/llm_reasoning/study/train.py), [LoRA paper](https://arxiv.org/abs/2106.09685)
+LoRA replaces a frozen projection $W$ with an effective $W + \alpha BA/r$ in the forward pass. The optimizer updates the two small matrices $A$ and $B$. Rank 16 sets their inner dimension. The scaled V3 run used 192 cases per family, batch size one, and four microbatches per optimizer update, giving 384 updates over 1,536 examples. Validation selected checkpoint 384 after comparing steps 128 and 256. Seed 77 repeated the same exposure and reached 91/128 on the selection panel, compared with 95/128 for seed 42. In the pilot ablation, only the loss mask changes, isolating it from the prose and numeric-target changes in the grounded treatment. [Trainer](../../src/llm_reasoning/study/train.py), [Validation results](../../results/v3/validation-summary.json), [LoRA paper](https://arxiv.org/abs/2106.09685)
 
 ## Decide when a reward provides information
 
@@ -22,7 +28,20 @@ GRPO samples several completions from one prompt. Group-relative advantages cent
 
 Compare policy training with continued supervised updates from the same adapter and training task list. This controls for the extra opportunity to adapt, while still allowing the optimizers to see different numbers of generated and labeled tokens. Compare both on tasks external to those updates with the same decoding and tool contract. An achieved reward is evidence about the specified objective, and the fresh holdout checks whether the effect transfers.
 
-The balanced screen made the distinction concrete. Under wider sampling with eight draws, eight groups received full credit in every draw and two groups repeated a partial-credit outcome. The training curriculum selected prompts with greater variation. Both native GRPO seeds then had three tied steps out of 16, yet neither beat its matched continuation on validation. Compute the centered rewards for one tied group and one varied group in the archived training logs. Explain what a nonzero gradient can still measure when the reward group ties and KL is enabled. [Balanced probe](../../results/v3/rollout-probe), [Policy training logs](../../results/v3/policy-training)
+The balanced screen made the distinction concrete. Under wider sampling with eight draws, eight groups received full credit in every draw and two groups repeated a partial-credit outcome. The curriculum chose 16 training prompts from four weaker families. Continued SFT and GRPO both started from the seed-42 adapter and took 16 updates on those tasks. GRPO used eight rollouts per task, workflow reward, and a KL coefficient of 0.01. Both seeds had three tied groups and each solved one fewer validation task than continued SFT. On the holdout, seed-42 GRPO solved 187 tasks, compared with 183 for continued SFT and 190 for the starting adapter. The paired intervals for both GRPO contrasts contain zero. [Balanced probe](../../results/v3/rollout-probe), [Policy training records](../../results/v3/policy-training), [Held-out comparisons](../../results/v3/heldout-summary.json)
+
+## Reproduce and explain the comparison
+
+Start with the archived analysis. It runs on CPU and checks the recorded scores and paired differences from the transcripts. Replaying the agent's calls and answers verifies the saved episode. A separate model rerun checks the original generation, which the study repeated on 64 tasks for each of the two 1.7B checkpoints.
+
+```sh
+uv sync --locked
+uv run --no-sync python -m llm_reasoning.study.analyze \
+  --manifest configs/v3/heldout-analysis.json --check results/v3/heldout-summary.json \
+  --output /tmp/llm-reasoning-v3-heldout.json
+```
+
+For an interview, report the result by regime and hardware. The supervised 1.7B model solved 153 familiar and 37 shifted tasks. Upstream 4B solved 100 familiar and 48 shifted tasks, with 29 exact solves on the shifted feed-recovery subset versus zero for SFT. The 1.7B adapter used less sampled device memory and still had higher single-episode latency. Those observations describe the evaluated models and workload. The causal audit provides evidence of numerical handoffs and leaves causal dependence on an observation to an intervention experiment. [Research results](report.md#fresh-matched-holdout), [Rerun receipt](../../results/v3/reproduction.json)
 
 ## Work through the evidence
 

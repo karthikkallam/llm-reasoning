@@ -1,6 +1,8 @@
 # Post-Training LLMs for Tool-Augmented Reasoning
 
-This study measures how supervised fine-tuning and GRPO change Qwen3's ability to solve synthetic finance and statistics problems with calculators. One pass over 1,536 verified trajectories brought Qwen3-1.7B to **190 of 512 exact solutions** on a fresh holdout, compared with **80** for the upstream 1.7B checkpoint and **148** for upstream 4B. [Research report](docs/v3/report.md)
+This study measures how supervised fine-tuning and GRPO change Qwen3's ability to solve synthetic finance and statistics problems with calculators. One pass over 1,536 verified trajectories brought Qwen3-1.7B to **190 of 512 exact solutions** on a fresh holdout, compared with **80** for the upstream 1.7B checkpoint and **148** for upstream 4B.
+
+[Research brief (PDF)](docs/v3/research-brief.pdf) · [Solved two-tool walkthrough](docs/v3/demo.md) · [Full report](docs/v3/report.md)
 
 ```sh
 uv sync --locked
@@ -20,7 +22,7 @@ The smoke test runs a causal backtest. Verification checks the 5,200 prompts, in
 | 1.7B continued supervision | 183 | 152 | 31 | 6.55 |
 | 1.7B GRPO | 187 | 153 | 34 | 6.09 |
 
-Every checkpoint used one verified training demonstration and the same calculator and decoding budgets on an RTX 4090. The supervised model led overall and used 4,818 MiB of sampled device memory against 10,489 MiB for 4B. Upstream 4B led on shifted workflows, particularly recovery from changed feed units. On the selected curriculum, native GRPO had three tied rewards in 16 updates in both seeds. The held-out results show no clear gain from GRPO over continued supervision or the original supervised checkpoint. [Matched results](results/v3/heldout-summary.json), [Resource records](results/v3/cuda-final-resources/summary.json)
+Every checkpoint used one verified training demonstration and the same calculator and decoding budgets on an RTX 4090. The supervised model led overall and used 4,818 MiB of sampled device memory against 10,489 MiB for 4B. Upstream 4B led on shifted workflows, particularly recovery from changed feed units, and had lower median latency. On the selected curriculum, native GRPO had three tied reward groups in 16 updates in both seeds. The held-out results show no clear gain from GRPO over continued supervision or the original supervised checkpoint. [Matched results](results/v3/heldout-summary.json), [Resource records](results/v3/cuda-final-resources/summary.json)
 
 [Executed notebook](notebooks/study-v3.ipynb) · [Technical learning guide](docs/v3/learning-guide.md) · [Experiment ledger](docs/v3/progress.md) · [V3 release and downloads](https://github.com/karthikkallam/llm-reasoning/releases/tag/v0.4.0)
 
@@ -49,13 +51,6 @@ The runner downloads the pinned Qwen3 checkpoint on first use. Pass `--model-pat
 
 ## Serve and verify
 
-Export a merged adapter and start FastAPI and vLLM on a Linux Docker host. MCP exposes the stateless analytical calculators. Two Harbor tasks exercise the option and causal-backtest verifiers. [Serving instructions](docs/serving.md), [Harbor tasks](harbor)
-
-```sh
-uv run --no-sync llm-reasoning export-model \
-  --adapter adapters/v2-sft --output models/llm-reasoning
-LLM_REASONING_DATA_DIR=data/v2 docker compose up --build --wait
-curl --fail --silent http://127.0.0.1:8000/v1/tasks/validation-revision-000
-```
+The serving guide uses the released V3 adapter with FastAPI and vLLM on Linux. It includes a validation request that passes a volatility observation into the position-sizing tool and grades the resulting answer. MCP exposes the stateless calculators, and the Harbor tasks cover option pricing and causal backtest grading. [V3 serving guide](docs/serving.md) · [Harbor tasks](harbor)
 
 Code and adapters are Apache 2.0. The synthetic tasks are CC0 1.0. [Code license](LICENSE), [Dataset license](data/LICENSE)
