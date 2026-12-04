@@ -9,6 +9,7 @@ COPY src ./src
 RUN uv sync --locked --no-dev --no-editable
 COPY data/benchmark ./data/benchmark
 COPY data/v2 ./data/v2
+COPY data/v3 ./data/v3
 
 USER 10001:10001
 EXPOSE 8000

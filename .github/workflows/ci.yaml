@@ -70,6 +70,7 @@ jobs:
           docker build -t llm-reasoning-ci .
           docker run --rm llm-reasoning-ci --version
           docker run --rm llm-reasoning-ci smoke
+          docker run --rm --network none llm-reasoning-ci verify --data data/v3
       - name: Verify both Harbor task containers
         run: |
           for task in options-mispricing lookahead-bias; do

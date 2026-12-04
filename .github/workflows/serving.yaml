@@ -6,7 +6,7 @@ on:
       adapter:
         description: Adapter to merge and serve
         type: choice
-        options: [grpo, sft, v2-sft, v2-grpo]
+        options: [grpo, sft, v2-sft, v2-grpo, v3-sft]
         default: grpo
 
 permissions:
@@ -35,30 +35,52 @@ jobs:
           uv export --locked --no-dev --extra training --no-hashes --no-emit-project \
             --output-file "$RUNNER_TEMP/llm-reasoning-constraints.txt"
           uv pip install --torch-backend cpu --constraint "$RUNNER_TEMP/llm-reasoning-constraints.txt" '.[training]'
+      - name: Select the checkpoint and benchmark
+        run: |
+          adapter="adapters/$LLM_REASONING_ADAPTER"
+          dataset=data/benchmark
+          task=test-lookahead-000
+          case "$LLM_REASONING_ADAPTER" in
+            v2-*) dataset=data/v2; task=validation-revision-000 ;;
+            v3-sft)
+              dataset=data/v3
+              task=validation-volatility-000
+              release=https://github.com/karthikkallam/llm-reasoning/releases/download/v0.4.0
+              archive=sft-tools-1536-42-adapter.tgz
+              mkdir -p "$RUNNER_TEMP/v3-sft"
+              (
+                cd "$RUNNER_TEMP/v3-sft"
+                curl --fail --silent --show-error --location --retry 3 -O "$release/$archive"
+                curl --fail --silent --show-error --location --retry 3 -O "$release/SHA256SUMS"
+                awk -v name="$archive" '$2 == name' SHA256SUMS | sha256sum --check
+                tar -xzf "$archive"
+              )
+              adapter="$RUNNER_TEMP/v3-sft/adapter"
+              ;;
+          esac
+          {
+            echo "LLM_REASONING_ADAPTER_DIR=$adapter"
+            echo "LLM_REASONING_DATA_DIR=$dataset"
+            echo "SMOKE_TASK=$task"
+          } >> "$GITHUB_ENV"
       - name: Merge the trained adapter
         env:
           HF_HOME: ${{ runner.temp }}/llm-reasoning-model-cache
-        run: uv run --no-sync llm-reasoning export-model --adapter "adapters/$LLM_REASONING_ADAPTER" --output models/llm-reasoning
-      - name: Select the benchmark for the trained adapter
-        run: |
-          if [[ "$LLM_REASONING_ADAPTER" == v2-* ]]; then
-            echo "LLM_REASONING_DATA_DIR=data/v2" >> "$GITHUB_ENV"
-            echo "SMOKE_TASK=validation-revision-000" >> "$GITHUB_ENV"
-          else
-            echo "SMOKE_TASK=test-lookahead-000" >> "$GITHUB_ENV"
-          fi
+        run: uv run --no-sync llm-reasoning export-model --adapter "$LLM_REASONING_ADAPTER_DIR" --output models/llm-reasoning
       - name: Start the model and API
         run: docker compose up --build --wait --wait-timeout 540
       - name: Solve and score one request over HTTP
         run: |
           mkdir -p runs/serving
+          curl --fail --silent --show-error http://127.0.0.1:8000/healthz > runs/serving/health.json
           curl --fail --silent --show-error "http://127.0.0.1:8000/v1/tasks/$SMOKE_TASK" > runs/serving/task.json
           request="$(python3 -c 'import os, json; print(json.dumps({"task_id": os.environ["SMOKE_TASK"], "mode": "tools"}))')"
-          curl --fail --silent --show-error --max-time 120 \
+          curl --fail --silent --show-error --max-time 360 \
             --header 'Content-Type: application/json' \
             --data "$request" \
             http://127.0.0.1:8000/v1/solve > runs/serving/api-example.json
           python3 - <<'PY'
+          import hashlib
           import json
           import os
           from pathlib import Path
@@ -67,6 +89,9 @@ jobs:
           root = Path("runs/serving")
           attempt = json.loads((root / "api-example.json").read_text())
           assert attempt["generated_tokens"] > 0
+          manifest = Path(os.environ["LLM_REASONING_DATA_DIR"]) / "manifest.json"
+          health = json.loads((root / "health.json").read_text())
+          assert health["dataset_sha256"] == hashlib.sha256(manifest.read_bytes()).hexdigest()
           request = Request(
               "http://127.0.0.1:8000/v1/score",
               data=json.dumps({
@@ -76,13 +101,20 @@ jobs:
               headers={"Content-Type": "application/json"},
           )
           with urlopen(request, timeout=20) as response:
-              (root / "api-grade.json").write_bytes(response.read())
+              grade = json.load(response)
+          (root / "api-grade.json").write_text(json.dumps(grade, indent=2) + "\n")
+          if os.environ["LLM_REASONING_ADAPTER"] == "v3-sft":
+              tools = [call["call"]["name"] for call in attempt["invocations"]]
+              assert tools == ["calculate_volatility", "size_position"], tools
+              assert grade["success"], grade
+              print("V3 validation smoke solved with both calculator calls.")
           PY
       - name: Measure serving latency and throughput
+        if: inputs.adapter != 'v3-sft'
         run: |
           lscpu > runs/serving/hardware.txt
           docker compose images > runs/serving/images.txt
-          sha256sum "adapters/$LLM_REASONING_ADAPTER/adapter_model.safetensors" > runs/serving/adapter.sha256
+          sha256sum "$LLM_REASONING_ADAPTER_DIR/adapter_model.safetensors" > runs/serving/adapter.sha256
           bash scripts/benchmark-serving.sh
       - uses: actions/upload-artifact@v7
         with:
