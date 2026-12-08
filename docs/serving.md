@@ -7,13 +7,14 @@ uv sync --locked --extra training
 
 release=https://github.com/karthikkallam/llm-reasoning/releases/download/v0.4.0
 archive=sft-tools-1536-42-adapter.tgz
-mkdir -p runs/v3/artifacts/sft-tools-1536-42
+mkdir -p runs/v3/artifacts
 (
-  set -e
+  set -eu
   cd runs/v3/artifacts
   curl --fail --location --remote-name "$release/$archive"
   curl --fail --location --remote-name "$release/SHA256SUMS"
   awk -v name="$archive" '$2 == name' SHA256SUMS | shasum -a 256 -c -
+  mkdir -p sft-tools-1536-42
   tar -xzf "$archive" -C sft-tools-1536-42
 ) &&
 uv run --no-sync llm-reasoning export-model \

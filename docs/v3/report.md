@@ -209,8 +209,8 @@ uv run --no-sync python -m llm_reasoning.study.evaluate \
   --panel configs/v3/validation-panel.json --seed 42 --tokens 640 --condition tools \
   --output runs/v3/validation/cuda-sft-384-42
 uv run --no-sync python -m llm_reasoning.study.analyze \
-  --manifest configs/v3/validation-analysis.json --output /tmp/llm-reasoning-v3-validation.json
-cmp results/v3/validation-summary.json /tmp/llm-reasoning-v3-validation.json
+  --manifest configs/v3/validation-analysis.json --check results/v3/validation-summary.json \
+  --output /tmp/llm-reasoning-v3-validation.json
 ```
 
 The first command writes new trial files under `runs/`. The second command regrades the original archives described by the validation manifest. [Pinned training configuration](../../results/v3/sft-tools-1536-42/configuration.json)
