@@ -139,6 +139,40 @@ def test_vllm_uses_the_served_model_and_normalizes_tool_calls():
     assert generation.calls[0].name == "submit_answer"
 
 
+@pytest.mark.parametrize(
+    ("message", "tokens"),
+    [
+        ("not a message object", 12),
+        ({"content": False}, 12),
+        ({"content": "", "tool_calls": {}}, 12),
+        ({"content": ""}, True),
+        ({"content": ""}, "12"),
+        ({"content": ""}, -1),
+        ({"content": ""}, 513),
+    ],
+)
+def test_api_maps_malformed_vllm_completions_to_bad_gateway(message, tokens):
+    def respond(request):
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": message}],
+                "usage": {"completion_tokens": tokens},
+            },
+        )
+
+    backend = VLLMBackend("http://model:8000/v1", "llm-reasoning-model")
+    backend.close()
+    with httpx.Client(
+        base_url="http://model:8000/v1/", transport=httpx.MockTransport(respond)
+    ) as model_client:
+        backend._client = model_client
+        with TestClient(create_app(Benchmark(), backend)) as client:
+            response = client.post("/v1/solve", json={"task_id": "test-volatility-000"})
+    assert response.status_code == 502
+    assert response.json()["detail"] == "vLLM did not return a usable chat completion."
+
+
 def test_few_shot_examples_cannot_repeat_the_current_task():
     benchmark = Benchmark()
     task = next(row for row in benchmark.tasks("train") if row.id == "train-volatility-011")

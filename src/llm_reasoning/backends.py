@@ -181,15 +181,25 @@ class VLLMBackend:
             output = response.json()
             message = output["choices"][0]["message"]
             tokens = output["usage"]["completion_tokens"]
+            if not isinstance(message, dict) or type(tokens) is not int:
+                raise ValueError("Expected a chat message and integer completion token usage.")
+            if not 0 <= tokens <= max_tokens:
+                raise ValueError("Completion token usage is outside the requested budget.")
+            content = message.get("content")
+            if content is not None and not isinstance(content, str):
+                raise ValueError("Expected text or null chat message content.")
+            tool_calls = message.get("tool_calls")
+            if tool_calls is not None and not isinstance(tool_calls, list):
+                raise ValueError("Expected a list of tool calls.")
             calls = tuple(
                 ToolCall(
                     id=item["id"],
                     name=item["function"]["name"],
                     arguments=item["function"]["arguments"],
                 )
-                for item in message.get("tool_calls") or []
+                for item in tool_calls or []
             )
-            return Generation(content=message.get("content") or "", calls=calls, tokens=tokens)
+            return Generation(content=content or "", calls=calls, tokens=tokens)
         except httpx.HTTPStatusError as error:
             raise BackendError(f"vLLM returned HTTP {error.response.status_code}.") from error
         except (httpx.RequestError, IndexError, KeyError, TypeError, ValueError) as error:
