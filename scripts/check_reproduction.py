@@ -25,11 +25,16 @@ def compare_pair(original_path: Path, replay_path: Path, panel_path: Path) -> di
     expected_settings = original_settings | {"task_ids": panel["task_ids"]}
     if settings != expected_settings or settings["dataset_sha256"] != panel["dataset_sha256"]:
         raise ValueError(f"{replay_path}: rerun settings differ from the original experiment.")
+    original_by_id = {row["id"]: row for row in original}
+    if not trials or not all(row["id"] in original_by_id for row in trials):
+        raise ValueError(f"{panel_path}: expected a nonempty subset of the original tasks.")
+    matched_originals = [original_by_id[row["id"]] for row in trials]
+    if regrade(original_settings, matched_originals) != len(matched_originals):
+        raise ValueError(f"{original_path}: matched original trials are unfinished.")
     if regrade(settings, trials) != len(trials):
         raise ValueError(f"{replay_path}: rerun contains unfinished trials.")
 
-    original_by_id = {row["id"]: row for row in original}
-    pairs = [(row, original_by_id[row["id"]]) for row in trials]
+    pairs = list(zip(trials, matched_originals, strict=True))
     return {
         "tasks": len(trials),
         "matching_grades": sum(a["grade"] == b["grade"] for a, b in pairs),

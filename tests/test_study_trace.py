@@ -1,3 +1,6 @@
+import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -44,6 +47,52 @@ def test_published_v2_tool_audit_detects_a_changed_argument_count():
     trials[0]["semantic"]["correct_arguments"] += 1
     with pytest.raises(ValueError, match="Saved tool metrics"):
         regrade(settings, trials)
+
+
+@pytest.mark.parametrize(
+    ("defect", "message"),
+    [
+        ("grade", "Saved grade disagrees with trace"),
+        ("missing", "expected a nonempty subset of the original tasks"),
+        ("unfinished", "matched original trials are unfinished"),
+    ],
+)
+def test_replay_check_rejects_invalid_original_trials(tmp_path, defect, message):
+    condition = Path("sft-17b/tool_shot")
+    results = Path("results/v3")
+    settings, originals = load_run(results / "heldout" / condition)
+    replay = results / "reproduction" / condition
+    _, replay_trials = load_run(replay)
+    task_id = replay_trials[0]["id"]
+    original = next(trial for trial in originals if trial["id"] == task_id)
+    if defect == "grade":
+        original["grade"]["success"] = not original["grade"]["success"]
+    elif defect == "missing":
+        originals.remove(original)
+        settings["task_ids"].remove(task_id)
+    else:
+        original["infrastructure_error"] = "Model server unavailable"
+    (tmp_path / "settings.json").write_text(json.dumps(settings))
+    (tmp_path / "traces.jsonl").write_text("".join(json.dumps(row) + "\n" for row in originals))
+    receipt = tmp_path / "receipt.json"
+    result = subprocess.run(
+        [
+            sys.executable,
+            "scripts/check_reproduction.py",
+            "--pair",
+            str(tmp_path),
+            str(replay),
+            "configs/v3/replay-panel.json",
+            "--output",
+            str(receipt),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode != 0
+    assert message in result.stderr
+    assert not receipt.exists()
 
 
 def test_v3_audit_detects_reordered_invocations():
