@@ -3,6 +3,7 @@
 import hashlib
 import json
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 from pydantic import Field
 
@@ -90,10 +91,19 @@ class Benchmark:
         return {record.id: record for record in records}
 
 
-def write_json(path: Path, value: object) -> None:
+def write_atomic_text(path: Path, content: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(
-        json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8"
+    handle = NamedTemporaryFile(
+        mode="w", encoding="utf-8", prefix=f".{path.name}.", dir=path.parent, delete=False
     )
-    temporary.replace(path)
+    temporary = Path(handle.name)
+    try:
+        with handle:
+            handle.write(content)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def write_json(path: Path, value: object) -> None:
+    write_atomic_text(path, json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\n")

@@ -1,8 +1,12 @@
+import json
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from threading import Barrier
 
 import pytest
 
-from llm_reasoning.dataset import SPLITS, Benchmark
+from llm_reasoning.dataset import SPLITS, Benchmark, write_json
 from llm_reasoning.generate import GENERATORS, PER_FAMILY, generate_dataset
 from llm_reasoning.grading import grade_answer
 from llm_reasoning.schema import Answer
@@ -56,6 +60,40 @@ def test_seeded_regeneration_and_digest_check(tmp_path):
         output.write(b"\n")
     with pytest.raises(ValueError, match="Checksum mismatch"):
         local.tasks("test")
+
+
+def test_overlapping_json_writes_publish_complete_records(tmp_path, monkeypatch):
+    path = tmp_path / "trial.json"
+    ready = Barrier(2, timeout=5)
+    replace = Path.replace
+
+    def replace_together(source, target):
+        assert target == path
+        ready.wait()
+        return replace(source, target)
+
+    monkeypatch.setattr(Path, "replace", replace_together)
+    records = [{"trial": 1, "answer": "café"}, {"trial": 2, "answer": "東京"}]
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        writes = [workers.submit(write_json, path, record) for record in records]
+        for write in writes:
+            write.result()
+    assert json.loads(path.read_text(encoding="utf-8")) in records
+    assert list(tmp_path.iterdir()) == [path]
+
+
+def test_failed_json_replace_preserves_existing_record(tmp_path, monkeypatch):
+    path = tmp_path / "trial.json"
+    write_json(path, {"trial": 1})
+
+    def fail_replace(source, target):
+        raise OSError("simulated filesystem failure")
+
+    monkeypatch.setattr(Path, "replace", fail_replace)
+    with pytest.raises(OSError, match="filesystem failure"):
+        write_json(path, {"trial": 2})
+    assert json.loads(path.read_text()) == {"trial": 1}
+    assert list(tmp_path.iterdir()) == [path]
 
 
 def test_public_jsonl_loads_in_hugging_face_datasets(tmp_path):

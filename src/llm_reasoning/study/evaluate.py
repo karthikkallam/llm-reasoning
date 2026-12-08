@@ -13,7 +13,7 @@ import numpy as np
 
 from ..agent import SYSTEM, BackendError, Message, run_agent
 from ..backends import select_device
-from ..dataset import Benchmark, digest_file, write_json
+from ..dataset import Benchmark, digest_file, write_atomic_text, write_json
 from ..grading import grade_answer, load_json, submission_matches_task
 from ..schema import Answer, Reference, Split, Task, TaskRow
 from ..tools import SUBMIT, Episode, Invocation, calculate
@@ -355,10 +355,7 @@ def run_panel(
         traces.append(json.dumps(trial, ensure_ascii=False, allow_nan=False) + "\n")
         if index % 10 == 0 or index == len(cases):
             print(f"{output.name} {index}/{len(cases)}", flush=True)
-    path = output / "traces.jsonl"
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text("".join(traces))
-    temporary.replace(path)
+    write_atomic_text(output / "traces.jsonl", "".join(traces))
 
 
 def main() -> None:

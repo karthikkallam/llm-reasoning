@@ -23,7 +23,7 @@ from .agent import (
     run_agent,
 )
 from .backends import MODEL_ID, MODEL_REVISION, MODEL_SHA256, TEMPERATURE, TOP_K, TOP_P
-from .dataset import Benchmark, write_json
+from .dataset import Benchmark, write_atomic_text, write_json
 from .grading import Grade, grade_answer
 from .schema import Answer, Contract, Family, Split, Task, TaskRow
 from .tools import SUBMIT, tool_schemas
@@ -178,12 +178,9 @@ def evaluate(
         if index % 20 == 0 or index == len(rows):
             print(f"{condition_name}: {index}/{len(rows)}", flush=True)
     traces = path / "traces.jsonl"
-    partial = traces.with_suffix(".tmp")
-    partial.write_text(
-        "".join(trial.model_dump_json(exclude_none=True) + "\n" for trial in trials),
-        encoding="utf-8",
+    write_atomic_text(
+        traces, "".join(trial.model_dump_json(exclude_none=True) + "\n" for trial in trials)
     )
-    partial.replace(traces)
     return trials
 
 
