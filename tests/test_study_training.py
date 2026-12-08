@@ -2,9 +2,11 @@ import functools
 import inspect
 import json
 import shutil
+from pathlib import Path
 
 import pytest
 
+from llm_reasoning import training
 from llm_reasoning.agent import messages_for
 from llm_reasoning.study import train
 from llm_reasoning.study.benchmark import StudyBenchmark
@@ -188,6 +190,17 @@ def test_real_trainer_masks_prompts_updates_lora_and_reloads(tmp_path, monkeypat
     with torch.no_grad():
         torch.testing.assert_close(stored(torch.tensor([[2, 5, 6]])).logits, final_logits)
 
+    monkeypatch.setattr(training, "load_model", lambda _path, _device: _tiny_lm())
+    monkeypatch.setattr(training, "load_tokenizer", lambda _path: tokenizer)
+    merged = tmp_path / "merged"
+    training.export_model(output / "adapter", merged, None)
+    weights = load_file(merged / "model.safetensors")
+    expected = stored.merge_and_unload(safe_merge=True).to(dtype=torch.bfloat16).state_dict()
+    assert weights
+    for name, tensor in weights.items():
+        torch.testing.assert_close(tensor, expected[name])
+    assert (merged / "tokenizer.json").is_file()
+
     resumed = tmp_path / "resumed"
     resumed.mkdir()
     shutil.copyfile(output / "configuration.json", resumed / "configuration.json")
@@ -199,6 +212,30 @@ def test_real_trainer_masks_prompts_updates_lora_and_reloads(tmp_path, monkeypat
     )
     assert result["optimizer_steps"] == 2
     torch.testing.assert_close(final_logits, before_resume)
+
+
+@pytest.mark.parametrize(
+    ("metadata", "error"),
+    [
+        ({"base_model_name_or_path": "other/model"}, "Unsupported adapter base model"),
+        ({"revision": "main"}, "does not match the pinned revision"),
+    ],
+)
+def test_model_export_rejects_incompatible_adapter_before_loading(
+    tmp_path, monkeypatch, metadata, error
+):
+    pytest.importorskip("peft")
+    config = json.loads(Path("adapters/sft/adapter_config.json").read_text())
+    (tmp_path / "adapter_config.json").write_text(json.dumps(config | metadata))
+
+    def should_not_load(*args):
+        pytest.fail("An incompatible adapter must be rejected before loading weights.")
+
+    monkeypatch.setattr(training, "load_model", should_not_load)
+    output = tmp_path / "merged"
+    with pytest.raises(ValueError, match=error):
+        training.export_model(tmp_path, output, None)
+    assert not output.exists()
 
 
 def test_rollout_tool_contract_and_state_match_inference():

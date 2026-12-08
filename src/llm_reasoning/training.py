@@ -370,14 +370,16 @@ def export_model(adapter: Path, output: Path, model_path: Path | None) -> None:
             for key, checkpoint in CHECKPOINTS.items()
             if checkpoint.model == config.base_model_name_or_path
         ),
-        "0.6b",
+        None,
     )
+    if size is None:
+        raise ValueError(f"Unsupported adapter base model: {config.base_model_name_or_path!r}.")
+    checkpoint = CHECKPOINTS[size]
+    if config.revision != checkpoint.revision:
+        raise ValueError(f"Adapter does not match the pinned revision for {checkpoint.model}.")
     if size == "0.6b":
         base = load_model(model_path, "cpu")
     else:
-        checkpoint = CHECKPOINTS[size]
-        if config.revision != checkpoint.revision:
-            raise ValueError(f"Adapter does not match the pinned revision for {checkpoint.model}.")
         model_path = checkpoint_dir(size, model_path)
         base = load_checkpoint_weights(model_path, "cpu")
     model = PeftModel.from_pretrained(base, str(adapter)).merge_and_unload(safe_merge=True)
