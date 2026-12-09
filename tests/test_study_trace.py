@@ -126,6 +126,27 @@ def test_exact_paired_test_counts_only_disagreements():
     assert result["exact_p_value"] == 0.125
 
 
+@pytest.mark.parametrize("swap", [False, True])
+def test_paired_delta_rejects_unfinished_and_repeated_trials_in_either_run(swap):
+    finished = {
+        "id": "test-revision-000",
+        "family": "revision",
+        "distribution": "id",
+        "grade": {"success": True},
+    }
+    unfinished = {
+        **{key: value for key, value in finished.items() if key != "grade"},
+        "infrastructure_error": "Model server unavailable",
+    }
+    for invalid, message in (
+        ([unfinished], "completed grade for test-revision-000"),
+        ([finished, finished], "repeated task IDs"),
+    ):
+        pair = ([finished], invalid) if swap else (invalid, [finished])
+        with pytest.raises(ValueError, match=message):
+            paired_delta(*pair)
+
+
 def test_summary_verification_allows_only_binomial_roundoff():
     saved = {"pair": {"gained": 86, "lost": 44, "exact_p_value": 0.0002895487737632642}}
     same = {"pair": {**saved["pair"], "exact_p_value": 0.0002895487737632644}}

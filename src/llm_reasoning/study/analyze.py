@@ -207,23 +207,29 @@ def metrics(trials: Sequence[dict]) -> dict:
     return summary
 
 
-def _success(trial: dict) -> int:
-    return int(trial.get("grade", {}).get("success", False))
-
-
 def paired_delta(after: Sequence[dict], before: Sequence[dict], draws: int = 10000) -> dict:
+    after_ids = {trial["id"] for trial in after}
     before_by_id = {trial["id"]: trial for trial in before}
-    if before_by_id.keys() != {trial["id"] for trial in after} or not after:
-        raise ValueError("A paired comparison requires identical task IDs.")
+    if len(after_ids) != len(after) or len(before_by_id) != len(before):
+        raise ValueError("A paired comparison cannot include repeated task IDs.")
+    if before_by_id.keys() != after_ids or not after:
+        raise ValueError("A paired comparison requires identical, nonempty sets of task IDs.")
     strata = defaultdict(list)
     for trial in after:
         previous = before_by_id[trial["id"]]
+        if any(
+            row.get("grade") is None or "infrastructure_error" in row for row in (trial, previous)
+        ):
+            raise ValueError(
+                f"Both runs need a completed grade for {trial['id']}. Resume the incomplete run."
+            )
         if (trial["family"], trial["distribution"]) != (
             previous["family"],
             previous["distribution"],
         ):
             raise ValueError("Mismatched strata for a paired task.")
-        strata[trial["family"], trial["distribution"]].append(_success(trial) - _success(previous))
+        difference = int(trial["grade"]["success"]) - int(previous["grade"]["success"])
+        strata[trial["family"], trial["distribution"]].append(difference)
 
     rng = np.random.default_rng(9751)
     differences = np.zeros(draws)
