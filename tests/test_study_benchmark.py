@@ -1,5 +1,12 @@
+import json
+import sys
 from collections import Counter
+from pathlib import Path
 
+import pytest
+
+from llm_reasoning.dataset import Benchmark
+from llm_reasoning.study import evaluate
 from llm_reasoning.study.benchmark import FAMILIES, StudyBenchmark
 from llm_reasoning.tools import make_call
 
@@ -40,9 +47,6 @@ def test_live_feed_requires_recovery_and_has_isolated_call_limits():
 
 
 def test_scale_panels_are_nested_and_balanced():
-    import json
-    from pathlib import Path
-
     benchmark = StudyBenchmark()
     by_id = {row.id: row for row in benchmark.tasks("test")}
     universe = set(by_id)
@@ -59,3 +63,46 @@ def test_scale_panels_are_nested_and_balanced():
         counts = Counter((by_id[task].family, by_id[task].distribution) for task in panel)
         assert set(counts.values()) == {per_stratum}
         universe = panel
+
+
+@pytest.mark.parametrize(
+    ("task_ids", "error"),
+    [
+        ([], "task_ids must be a nonempty list of strings"),
+        ("validation-volatility-000", "task_ids must be a nonempty list of strings"),
+        ([{}], "task_ids must be a nonempty list of strings"),
+        (["validation-volatility-000"] * 2, "duplicate IDs"),
+        (["test-volatility-000"], "outside the selected split"),
+    ],
+)
+def test_evaluation_rejects_invalid_panels_before_loading_model(
+    tmp_path, monkeypatch, capsys, task_ids, error
+):
+    panel = tmp_path / "panel.json"
+    output = tmp_path / "run"
+    panel.write_text(json.dumps({"dataset_sha256": Benchmark().fingerprint, "task_ids": task_ids}))
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "evaluate",
+            "--suite",
+            "v1",
+            "--condition",
+            "tools",
+            "--panel",
+            str(panel),
+            "--output",
+            str(output),
+        ],
+    )
+
+    def should_not_load(*args, **kwargs):
+        pytest.fail("Panel validation must finish before loading model weights.")
+
+    monkeypatch.setattr(evaluate, "StudyBackend", should_not_load)
+    with pytest.raises(SystemExit) as failure:
+        evaluate.main()
+    assert failure.value.code == 2
+    assert error in capsys.readouterr().err
+    assert not output.exists()

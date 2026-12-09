@@ -390,13 +390,20 @@ def main() -> None:
             raise ValueError(f"The {args.suite} suite requires its corresponding manifest.")
         cases = v2_cases(benchmark, args.split, args.per_family)
     if args.panel is not None:
-        panel = json.loads(args.panel.read_text())
-        if panel["dataset_sha256"] != benchmark.fingerprint:
-            raise ValueError("Panel belongs to a different benchmark.")
+        try:
+            panel = json.loads(args.panel.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            parser.error(f"Could not read panel {args.panel}: {error}")
+        if not isinstance(panel, dict):
+            parser.error("Panel must be a JSON object.")
+        if panel.get("dataset_sha256") != benchmark.fingerprint:
+            parser.error("Panel must contain the selected benchmark's dataset_sha256.")
+        ids = panel.get("task_ids")
+        if not isinstance(ids, list) or not ids or not all(isinstance(item, str) for item in ids):
+            parser.error("Panel task_ids must be a nonempty list of strings.")
         by_id = {case.row.id: case for case in cases}
-        ids = panel["task_ids"]
         if len(ids) != len(set(ids)) or any(task_id not in by_id for task_id in ids):
-            raise ValueError("Panel contains duplicate IDs or IDs outside the selected split.")
+            parser.error("Panel contains duplicate IDs or IDs outside the selected split.")
         cases = [by_id[task_id] for task_id in ids]
     checkpoint = CHECKPOINTS[args.model]
     backend = StudyBackend(
