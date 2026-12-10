@@ -102,7 +102,11 @@ def verify(directory: Path, curriculum_panel: dict | None = None) -> dict:
         trials.extend(row for rows in panel.values() for row in rows)
         groups.extend(grade_groups(profile, panel))
 
-    trace_settings = settings | {"split": "train", "condition": {"tools": True, "thinking": False}}
+    trace_settings = settings | {
+        "split": "train",
+        "condition": {"tools": True, "thinking": False},
+        "token_budget": settings["completion_budget"],
+    }
     verified = regrade(trace_settings, trials)
     if verified != len(trials):
         raise ValueError(f"Only {verified} of {len(trials)} probe rollouts could be replayed.")
