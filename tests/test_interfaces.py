@@ -3,12 +3,13 @@ import json
 
 import httpx
 import pytest
+import uvicorn
 from fastapi.testclient import TestClient
 
 from llm_reasoning import __version__
 from llm_reasoning.agent import BackendError, Generation
 from llm_reasoning.backends import VLLMBackend
-from llm_reasoning.cli import build_parser
+from llm_reasoning.cli import _run, build_parser
 from llm_reasoning.dataset import Benchmark
 from llm_reasoning.evaluation import evaluate, few_shot_examples, shots_for, summarize
 from llm_reasoning.serving import create_app
@@ -58,6 +59,42 @@ def test_api_maps_backend_errors():
 
     client = TestClient(create_app(Benchmark(), Unavailable()))
     assert client.post("/v1/solve", json={"task_id": "test-volatility-000"}).status_code == 502
+
+
+@pytest.mark.parametrize("server_error", [False, True])
+def test_serve_closes_vllm_client_when_server_exits(monkeypatch, server_error):
+    backend = VLLMBackend("http://model:8000/v1", "llm-reasoning-model")
+    monkeypatch.setattr("llm_reasoning.backends.VLLMBackend", lambda *args, **kwargs: backend)
+
+    def serve(app, **kwargs):
+        assert not backend._client.is_closed
+        if server_error:
+            raise OSError("Server could not bind.")
+        with TestClient(app) as client:
+            assert client.get("/healthz").status_code == 200
+
+    monkeypatch.setattr(uvicorn, "run", serve)
+    args = build_parser().parse_args(["serve"])
+    if server_error:
+        with pytest.raises(OSError, match="could not bind"):
+            _run(args)
+    else:
+        _run(args)
+    assert backend._client.is_closed
+
+
+def test_app_lifespan_closes_backend_when_cancelled():
+    backend = VLLMBackend("http://model:8000/v1", "llm-reasoning-model")
+    app = create_app(Benchmark(), backend, backend.close)
+
+    async def cancel():
+        async with app.router.lifespan_context(app):
+            assert not backend._client.is_closed
+            raise asyncio.CancelledError
+
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(cancel())
+    assert backend._client.is_closed
 
 
 def test_evaluation_restarts_from_completed_trials_and_summarizes(tmp_path):

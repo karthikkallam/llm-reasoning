@@ -4,6 +4,7 @@ import argparse
 import gc
 import json
 import os
+from contextlib import closing
 from pathlib import Path
 
 from . import __version__
@@ -196,12 +197,14 @@ def _run(args: argparse.Namespace):
             from .backends import VLLMBackend
             from .serving import create_app
 
-            backend = VLLMBackend(args.vllm_url, args.model, api_key=os.environ.get("VLLM_API_KEY"))
-            uvicorn.run(
-                create_app(_benchmark_at(args.data), backend, backend.close),
-                host=args.host,
-                port=args.port,
-            )
+            with closing(
+                VLLMBackend(args.vllm_url, args.model, api_key=os.environ.get("VLLM_API_KEY"))
+            ) as backend:
+                uvicorn.run(
+                    create_app(_benchmark_at(args.data), backend),
+                    host=args.host,
+                    port=args.port,
+                )
         case "mcp":
             from .mcp_server import serve_mcp
 

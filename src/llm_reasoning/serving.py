@@ -66,9 +66,11 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(_app):
-        yield
-        if close is not None:
-            close()
+        try:
+            yield
+        finally:
+            if close is not None:
+                close()
 
     app = FastAPI(title="LLM Reasoning", version=__version__, lifespan=lifespan)
 
