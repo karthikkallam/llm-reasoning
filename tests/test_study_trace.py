@@ -6,8 +6,10 @@ from pathlib import Path
 import pytest
 
 from llm_reasoning.dataset import Benchmark
+from llm_reasoning.study import evaluate
 from llm_reasoning.study.analyze import load_run, paired_delta, regrade, verify_summary
 from llm_reasoning.study.audit_v1 import audit
+from llm_reasoning.study.benchmark import HOLDOUT_ROOT, StudyBenchmark
 from llm_reasoning.study.trace import ExpectedCall, call_metrics, relaxed_answer
 from llm_reasoning.tools import Episode, make_call
 
@@ -113,6 +115,34 @@ def test_v3_audit_rejects_an_incorrect_trial_stratum():
     mislabeled = {**trials[0], "distribution": "ood"}
     with pytest.raises(ValueError, match="Saved trial stratum"):
         regrade(settings, [mislabeled])
+
+
+def test_study_resume_rejects_a_mislabeled_cached_trial(tmp_path, monkeypatch):
+    _, saved = load_run(Path("results/v3/validation/pilot-tools-42/tools"))
+    trial = saved[0]
+    case = next(
+        case
+        for case in evaluate.v2_cases(StudyBenchmark(HOLDOUT_ROOT), "validation", None)
+        if case.row.id == trial["id"]
+    )
+    cache = tmp_path / "trials"
+    cache.mkdir()
+    trial_path = cache / f"{case.row.id}.json"
+    trial_path.write_text(json.dumps(trial))
+
+    def should_not_run(*args, **kwargs):
+        pytest.fail("A cached trial should not run inference.")
+
+    monkeypatch.setattr(evaluate, "run_case", should_not_run)
+    args = ([case], evaluate.CONDITIONS["tools"], None, tmp_path, {"suite": "v3"})
+    evaluate.run_panel(*args, seed=42, token_budget=640)
+    trace = tmp_path / "traces.jsonl"
+    assert json.loads(trace.read_text()) == trial
+
+    trial_path.write_text(json.dumps(trial | {"distribution": "ood"}))
+    with pytest.raises(ValueError, match="Saved trial metadata"):
+        evaluate.run_panel(*args, seed=42, token_budget=640)
+    assert json.loads(trace.read_text()) == trial
 
 
 def test_exact_paired_test_counts_only_disagreements():

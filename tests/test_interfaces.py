@@ -78,6 +78,15 @@ def test_evaluation_restarts_from_completed_trials_and_summarizes(tmp_path):
     with pytest.raises(ValueError, match="different settings"):
         evaluate(benchmark, tmp_path, "base_zero", ZeroVolatility, **(kwargs | {"seed": 7}))
 
+    run = tmp_path / "base_zero"
+    original_trace = (run / "traces.jsonl").read_bytes()
+    trial_path = run / "trials" / "test-volatility-000.json"
+    trial = json.loads(trial_path.read_text())
+    trial_path.write_text(json.dumps(trial | {"id": "test-volatility-001"}))
+    with pytest.raises(ValueError, match=r"test-volatility-000\.json does not match"):
+        evaluate(benchmark, tmp_path, "base_zero", should_not_load, **kwargs)
+    assert (run / "traces.jsonl").read_bytes() == original_trace
+
 
 def test_offline_example():
     assert offline_example()["solved"]

@@ -328,8 +328,19 @@ def run_panel(
     write_json(settings_path, settings)
     traces = []
     for index, case in enumerate(cases, 1):
-        path = output / "trials" / f"{case.row.id}.json"
+        row = case.row
+        path = output / "trials" / f"{row.id}.json"
+        metadata = {
+            "id": row.id,
+            "family": row.family,
+            "group": row.group,
+            "distribution": getattr(row, "distribution", "v1"),
+        }
         trial = json.loads(path.read_text()) if path.exists() else {}
+        if not isinstance(trial, dict) or (
+            trial and any(trial.get(key) != value for key, value in metadata.items())
+        ):
+            raise ValueError(f"Saved trial metadata in {path} does not match the task.")
         if not trial or "infrastructure_error" in trial:
             try:
                 trial = run_case(
@@ -342,16 +353,8 @@ def run_panel(
                     measure_workflow=settings["suite"] == "v3",
                 )
             except BackendError as error:
-                trial = {
-                    "id": case.row.id,
-                    "family": case.row.family,
-                    "group": case.row.group,
-                    "distribution": getattr(case.row, "distribution", "v1"),
-                    "infrastructure_error": str(error),
-                }
+                trial = {**metadata, "infrastructure_error": str(error)}
             write_json(path, trial)
-        if trial["id"] != case.row.id:
-            raise ValueError(f"Unexpected task ID in {path}.")
         traces.append(json.dumps(trial, ensure_ascii=False, allow_nan=False) + "\n")
         if index % 10 == 0 or index == len(cases):
             print(f"{output.name} {index}/{len(cases)}", flush=True)

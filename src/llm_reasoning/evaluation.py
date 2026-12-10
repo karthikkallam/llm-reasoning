@@ -149,6 +149,12 @@ def evaluate(
         existing = (
             Trial.model_validate_json(trial_path.read_bytes()) if trial_path.exists() else None
         )
+        if existing is not None and (existing.id, existing.family, existing.group) != (
+            row.id,
+            row.family,
+            row.group,
+        ):
+            raise ValueError(f"Saved trial metadata in {trial_path} does not match the task.")
         if existing is not None and existing.grade is not None:
             trial = existing
         else:
