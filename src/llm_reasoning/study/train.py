@@ -17,7 +17,7 @@ from ..training import TrainingRun, _serializable, _setup
 from .benchmark import ROOT, StudyBenchmark, StudyRow
 from .calculators import STUDY_SCHEMAS
 from .evaluate import CONDITIONS, answer_for_training, demonstration
-from .models import CHECKPOINTS, checkpoint_dir, load_checkpoint_weights
+from .models import CHECKPOINTS, checkpoint_dir, load_checkpoint_weights, verify_adapter_checkpoint
 from .supervision import annotate_calls, encode_supervision, rounded_target
 
 DATA_SEED = 91643
@@ -112,18 +112,8 @@ def _load_policy(
     quantize: bool = False,
     model_size: str = "0.6b",
 ):
-    from peft import PeftConfig, PeftModel, prepare_model_for_kbit_training
+    from peft import PeftModel, prepare_model_for_kbit_training
 
-    checkpoint = CHECKPOINTS[model_size]
-    if initializer is not None:
-        config = PeftConfig.from_pretrained(str(initializer))
-        if (
-            config.base_model_name_or_path != checkpoint.model
-            or config.revision != checkpoint.revision
-        ):
-            raise ValueError(
-                f"The initialization adapter must match {checkpoint.model} at its pinned revision."
-            )
     if model_size == "0.6b":
         base = load_model(model_path, device, quantize=quantize)
     else:
@@ -222,6 +212,7 @@ def train_sft(
     from transformers import set_seed
     from trl import SFTConfig, SFTTrainer
 
+    verify_adapter_checkpoint(initializer, model_size)
     device = _setup(run)
     rows = (
         training_rows(benchmark, settings.examples_per_family)

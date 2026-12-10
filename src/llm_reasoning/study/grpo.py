@@ -17,7 +17,7 @@ from ..training import TrainingRun, _setup
 from .benchmark import ROOT, StudyBenchmark
 from .environment import StudyEnvironment
 from .evaluate import CONDITIONS, plan_from_events
-from .models import CHECKPOINTS, checkpoint_dir
+from .models import CHECKPOINTS, checkpoint_dir, verify_adapter_checkpoint
 from .probe import SETTINGS
 from .rewards import native_invalid_calls, reward
 from .trace import call_metrics
@@ -73,6 +73,7 @@ def train(
     from transformers import set_seed
     from trl import GRPOConfig, GRPOTrainer
 
+    verify_adapter_checkpoint(initializer, model_size)
     device = _setup(run)
     procedures = benchmark.procedures("train")
     if task_ids is None:

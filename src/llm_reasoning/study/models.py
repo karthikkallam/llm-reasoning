@@ -52,6 +52,19 @@ CHECKPOINTS = {
 }
 
 
+def verify_adapter_checkpoint(adapter: Path | None, size: str) -> None:
+    if adapter is None:
+        return
+    from peft import PeftConfig
+
+    checkpoint = CHECKPOINTS[size]
+    config = PeftConfig.from_pretrained(str(adapter))
+    if config.base_model_name_or_path != checkpoint.model or config.revision != checkpoint.revision:
+        raise ValueError(
+            f"Adapter at {adapter} must match {checkpoint.model} at revision {checkpoint.revision}."
+        )
+
+
 def checkpoint_dir(size: str, local: Path | None) -> Path:
     checkpoint = CHECKPOINTS[size]
     if local is None:
@@ -204,6 +217,7 @@ class StudyBackend:
         self.device = select_device(device)
         if weight_int8 and self.device != "cpu":
             raise ValueError("Dynamic INT8 runs on CPU. Choose --device cpu.")
+        verify_adapter_checkpoint(adapter, size)
         if self.device == "cpu":
             torch.set_num_threads(min(torch.get_num_threads(), 6))
         self.dtype = checkpoint_dtype(self.device)
@@ -214,15 +228,8 @@ class StudyBackend:
             model if model is not None else load_checkpoint_weights(model_path, self.device)
         )
         if adapter is not None:
-            from peft import PeftConfig, PeftModel
+            from peft import PeftModel
 
-            config = PeftConfig.from_pretrained(str(adapter))
-            checkpoint = CHECKPOINTS[size]
-            if (
-                config.base_model_name_or_path != checkpoint.model
-                or config.revision != checkpoint.revision
-            ):
-                raise ValueError("Adapter was trained over a different base checkpoint.")
             self.model = PeftModel.from_pretrained(self.model, str(adapter))
         self.model.eval()
         self.parameter_count = sum(parameter.numel() for parameter in self.model.parameters())

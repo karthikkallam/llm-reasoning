@@ -8,7 +8,7 @@ import pytest
 
 from llm_reasoning import training
 from llm_reasoning.agent import messages_for
-from llm_reasoning.study import train
+from llm_reasoning.study import grpo, models, train
 from llm_reasoning.study.benchmark import StudyBenchmark
 from llm_reasoning.study.calculators import STUDY_SCHEMAS
 from llm_reasoning.study.environment import StudyEnvironment
@@ -114,7 +114,6 @@ def test_supervision_masks_the_verified_prefix_for_final_only_examples(trajector
 def test_real_trainer_masks_prompts_updates_lora_and_reloads(tmp_path, monkeypatch):
     torch = pytest.importorskip("torch")
     pytest.importorskip("trl")
-    from peft import PeftModel
     from safetensors.torch import load_file
 
     torch.set_num_threads(2)
@@ -186,7 +185,9 @@ def test_real_trainer_masks_prompts_updates_lora_and_reloads(tmp_path, monkeypat
     assert any(
         name.endswith("lora_B.weight") and value.abs().max() > 0 for name, value in tensors.items()
     )
-    stored = PeftModel.from_pretrained(_tiny_lm(), str(output / "adapter")).eval()
+    stored = models.StudyBackend(
+        "0.6b", adapter=output / "adapter", device="cpu", tokenizer=tokenizer, model=_tiny_lm()
+    ).model
     with torch.no_grad():
         torch.testing.assert_close(stored(torch.tensor([[2, 5, 6]])).logits, final_logits)
 
@@ -236,6 +237,30 @@ def test_model_export_rejects_incompatible_adapter_before_loading(
     with pytest.raises(ValueError, match=error):
         training.export_model(tmp_path, output, None)
     assert not output.exists()
+
+
+@pytest.mark.parametrize("stage", ["inference", "sft", "grpo"])
+def test_study_rejects_a_mismatched_adapter_before_resolving_weights(tmp_path, monkeypatch, stage):
+    pytest.importorskip("peft")
+    pytest.importorskip("trl")
+    adapter = Path("adapters/sft")
+    run = TrainingRun(tmp_path / "run", device="cpu")
+    benchmark = StudyBenchmark()
+
+    def unexpected_download(*args, **kwargs):
+        pytest.fail("An incompatible adapter must be rejected before resolving weights.")
+
+    for module in (models, train, grpo):
+        monkeypatch.setattr(module, "checkpoint_dir", unexpected_download)
+
+    with pytest.raises(ValueError, match=r"must match Qwen/Qwen3-1\.7B at revision"):
+        if stage == "inference":
+            models.StudyBackend("1.7b", adapter=adapter, device="cpu")
+        elif stage == "sft":
+            train.train_sft(benchmark, run, train.SFTSettings(), adapter, model_size="1.7b")
+        else:
+            grpo.train(benchmark, run, grpo.GRPOSettings(), adapter, model_size="1.7b")
+    assert not run.output.exists()
 
 
 def test_rollout_tool_contract_and_state_match_inference():
