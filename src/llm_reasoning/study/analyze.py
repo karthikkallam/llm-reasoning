@@ -62,19 +62,31 @@ def regrade(settings: dict, trials: Sequence[dict]) -> int:
         if "infrastructure_error" in trial:
             continue
         raw_generations = trial["generations"]
-        turns = trial["attempt"]["turns"]
+        attempt = trial["attempt"]
+        turns = attempt["turns"]
+        generated = 0
         for raw, turn in zip(raw_generations, turns, strict=True):
+            prompt_tokens, tokens = raw["prompt_tokens"], turn["tokens"]
+            if type(prompt_tokens) is not int or prompt_tokens < 1:
+                raise ValueError(f"Invalid prompt token count for {task.id}.")
+            if type(tokens) is not int or tokens < 0:
+                raise ValueError(f"Invalid completion token count for {task.id}.")
+            generated += tokens
             content = answer_text(raw["text"], settings["condition"]["thinking"])
-            parsed = qwen_generation(content, turn["tokens"])
+            parsed = qwen_generation(content, tokens)
             if parsed.content != turn["content"] or [
                 (call.name, call.arguments) for call in parsed.calls
             ] != [(call["name"], call["arguments"]) for call in turn["calls"]]:
                 raise ValueError(f"Parsed turn disagrees with the raw generation for {task.id}.")
-        answer = answer_from_trace(trial["attempt"])
+        if type(attempt["generated_tokens"]) is not int or attempt["generated_tokens"] != generated:
+            raise ValueError(f"Saved token total disagrees with the model turns for {task.id}.")
+        if generated > settings["token_budget"]:
+            raise ValueError(f"Generated tokens exceed the configured budget for {task.id}.")
+        answer = answer_from_trace(attempt)
         grade = independently_grade(task, references[task.id], answer)
         if grade != trial["grade"]:
             raise ValueError(f"Saved grade disagrees with trace for {task.id}.")
-        if (answer.model_dump() if answer else None) != trial["attempt"]["answer"]:
+        if (answer.model_dump() if answer else None) != attempt["answer"]:
             raise ValueError(f"Saved answer disagrees with trace for {task.id}.")
         if (answer is not None and submission_matches_task(task, answer)) != trial["strict_format"]:
             raise ValueError(f"Saved format verdict disagrees with trace for {task.id}.")
@@ -85,7 +97,7 @@ def regrade(settings: dict, trials: Sequence[dict]) -> int:
                 relaxed = independently_grade(task, references[task.id], recovered)["success"]
             if (grade["success"] or relaxed) != trial["relaxed_success"]:
                 raise ValueError(f"Saved relaxed verdict disagrees with trace for {task.id}.")
-        events = [Invocation.model_validate(item) for item in trial["attempt"]["invocations"]]
+        events = [Invocation.model_validate(item) for item in attempt["invocations"]]
         procedure = procedures.get(task.id)
         semantic = None
         if tools:
@@ -109,7 +121,7 @@ def regrade(settings: dict, trials: Sequence[dict]) -> int:
                 raise ValueError(
                     f"Invocation order differs from the model's call order for {task.id}."
                 )
-            if len(events) != len(calls) and trial["attempt"]["stop"] not in {
+            if len(events) != len(calls) and attempt["stop"] not in {
                 "submitted",
                 "tool_limit",
             }:

@@ -117,6 +117,29 @@ def test_v3_audit_rejects_an_incorrect_trial_stratum():
         regrade(settings, [mislabeled])
 
 
+@pytest.mark.parametrize(
+    ("section", "field", "value", "error"),
+    [
+        ("generation", "prompt_tokens", True, "Invalid prompt token count"),
+        ("turn", "tokens", -1, "Invalid completion token count"),
+        ("attempt", "generated_tokens", 0, "Saved token total disagrees"),
+        ("settings", "token_budget", 1, "Generated tokens exceed the configured budget"),
+    ],
+)
+def test_trace_audit_checks_recorded_token_usage(section, field, value, error):
+    settings, trials = load_run(Path("results/v3/validation/pilot-tools-42/tools"))
+    trial = trials[0]
+    parts = {
+        "generation": trial["generations"][0],
+        "turn": trial["attempt"]["turns"][0],
+        "attempt": trial["attempt"],
+        "settings": settings,
+    }
+    parts[section][field] = value
+    with pytest.raises(ValueError, match=error):
+        regrade(settings, [trial])
+
+
 def test_study_resume_rejects_a_mislabeled_cached_trial(tmp_path, monkeypatch):
     _, saved = load_run(Path("results/v3/validation/pilot-tools-42/tools"))
     trial = saved[0]
