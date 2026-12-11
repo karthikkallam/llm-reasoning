@@ -149,11 +149,17 @@ def _run_settings(
     }
     path = run.output / "configuration.json"
     if path.exists():
-        stored = json.loads(path.read_text())
-        if phase == "sft":
-            stored["settings"].setdefault("wandb", True)
-        if stored != metadata:
-            raise ValueError(f"{path} describes a different experiment.")
+        configurations = [path]
+        if run.resume is not None:
+            origin = run.resume.resolve().parent / path.name
+            if origin != path.resolve() and origin.is_file():
+                configurations.append(origin)
+        for configuration in configurations:
+            stored = json.loads(configuration.read_text())
+            if phase == "sft":
+                stored["settings"].setdefault("wandb", True)
+            if stored != metadata:
+                raise ValueError(f"{configuration} describes a different experiment.")
         if run.resume is None:
             raise ValueError(
                 "Use --resume with an existing checkpoint or a fresh output directory."

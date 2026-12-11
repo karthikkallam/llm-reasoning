@@ -200,7 +200,7 @@ HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1 uv run --no-sync python -m llm_reasoning.
   --learning-rate 0.0001 --no-wandb
 ```
 
-For an interrupted run, add `--resume` with the saved checkpoint directory and keep the original arguments. To compare a saved adapter on the checkpoint selection panel, use its path with the same decoding settings as the original CUDA run.
+For an interrupted run, add `--resume` with the saved checkpoint directory and keep the original arguments. If the checkpoint comes from another run directory and its configuration is available, the trainer checks that it matches too. To compare a saved adapter on the checkpoint selection panel, use its path with the same decoding settings as the original CUDA run.
 
 ```sh
 uv run --no-sync python -m llm_reasoning.study.evaluate \

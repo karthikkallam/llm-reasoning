@@ -205,14 +205,33 @@ def test_real_trainer_masks_prompts_updates_lora_and_reloads(tmp_path, monkeypat
     resumed = tmp_path / "resumed"
     resumed.mkdir()
     shutil.copyfile(output / "configuration.json", resumed / "configuration.json")
-    checkpoint = resumed / "checkpoint-1"
-    shutil.copytree(output / "checkpoint-1", checkpoint)
+    checkpoint = output / "checkpoint-1"
     before_resume = final_logits
     result = train.train_sft(
         benchmark, TrainingRun(resumed, device="cpu", resume=checkpoint), settings
     )
     assert result["optimizer_steps"] == 2
     torch.testing.assert_close(final_logits, before_resume)
+
+
+def test_resume_rejects_a_checkpoint_from_another_experiment(tmp_path):
+    benchmark = StudyBenchmark()
+    output = tmp_path / "intended"
+    other = tmp_path / "other"
+    settings = {"seed": 42, "wandb": False}
+    task_ids = ["train-volatility-000"]
+    train._run_settings(TrainingRun(output), "sft", settings, benchmark, None, task_ids)
+    train._run_settings(
+        TrainingRun(other), "sft", settings | {"seed": 77}, benchmark, None, task_ids
+    )
+    checkpoint = other / "checkpoint-1"
+    checkpoint.mkdir()
+
+    run = TrainingRun(output, resume=checkpoint)
+    with pytest.raises(
+        ValueError, match=r"other/configuration[.]json describes a different experiment"
+    ):
+        train._run_settings(run, "sft", settings, benchmark, None, task_ids)
 
 
 @pytest.mark.parametrize(
