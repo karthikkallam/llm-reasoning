@@ -71,6 +71,20 @@ def test_welch_test_equal_means_and_unequal_variances():
     assert value["reject_null"] is False
 
 
+def test_welch_test_keeps_the_same_p_value_when_samples_are_scaled_down():
+    sample_a = [0, 1, 3]
+    sample_b = [4, 5, 7, 10]
+    expected = result("test_hypothesis", sample_a=sample_a, sample_b=sample_b, alpha=0.05)
+    tiny = result(
+        "test_hypothesis",
+        sample_a=[x * 1e-100 for x in sample_a],
+        sample_b=[x * 1e-100 for x in sample_b],
+        alpha=0.05,
+    )
+    assert tiny["p_value"] == pytest.approx(expected["p_value"], rel=1e-12, abs=0)
+    assert tiny["reject_null"] is expected["reject_null"]
+
+
 @pytest.mark.parametrize("prices", [[1, 0, 3], [1, float("inf"), 3], [1, "2", 3], [1, 2]])
 def test_price_inputs_are_bounded_and_numeric(prices):
     observation = calculate("calculate_volatility", {"prices": prices, "periods_per_year": 252})

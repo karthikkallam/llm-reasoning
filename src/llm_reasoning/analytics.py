@@ -142,6 +142,12 @@ def test_hypothesis(args: HypothesisArgs) -> dict[str, float | bool]:
     if variance == 0:
         raise ValueError("Welch's test requires nonzero variance in at least one sample.")
     statistic = (a.mean() - b.mean()) / np.sqrt(variance)
-    df = variance**2 / (a_term**2 / (len(a) - 1) + b_term**2 / (len(b) - 1))
+    denominator = a_term**2 / (len(a) - 1) + b_term**2 / (len(b) - 1)
+    if denominator >= np.finfo(float).tiny:
+        df = variance**2 / denominator
+    else:
+        # Normalize the variance terms before squaring when the denominator underflows.
+        a_weight, b_weight = a_term / variance, b_term / variance
+        df = 1 / (a_weight**2 / (len(a) - 1) + b_weight**2 / (len(b) - 1))
     p_value = float(2 * stdtr(df, -abs(statistic)))
     return {"p_value": p_value, "reject_null": p_value < args.alpha}
