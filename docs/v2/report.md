@@ -174,9 +174,11 @@ uv sync --locked --extra training --extra mcp --group analysis
 uv run --no-sync llm-reasoning verify --data data/v2
 uv run --no-sync python -m llm_reasoning.study.audit_v1 --output /tmp/v1-audit.json
 uv run --no-sync python -m llm_reasoning.study.analyze \
-  --manifest configs/study/v1-validation-analysis.json --output /tmp/v1-validation.json
+  --manifest configs/study/v1-validation-analysis.json \
+  --check results/v2/v1-validation-summary.json --output /tmp/v1-validation.json
 uv run --no-sync python -m llm_reasoning.study.analyze \
-  --manifest configs/study/validation-analysis.json --output /tmp/v2-validation.json
+  --manifest configs/study/validation-analysis.json \
+  --check results/v2/validation-summary.json --output /tmp/v2-validation.json
 uv run --no-sync python scripts/report_training.py --output /tmp/v2-training.json
 uv run --no-sync python -m llm_reasoning.study.audit_policy results/v2/training/grpo-pilot-kl
 ```
@@ -241,10 +243,13 @@ uv run --no-sync python -m llm_reasoning.study.evaluate \
   --split test --panel configs/study/test-panel.json --seed 42 \
   --tokens 640 --condition tools --output runs/v2/grpo-evaluation
 uv run --no-sync python -m llm_reasoning.study.analyze \
-  --manifest configs/study/heldout-analysis.json --output /tmp/v2-heldout.json
+  --manifest configs/study/heldout-analysis.json \
+  --check results/v2/heldout-summary.json --output /tmp/v2-heldout.json
 uv run --no-sync python -m llm_reasoning.study.analyze \
-  --manifest configs/study/scale-analysis.json --output /tmp/v2-scale.json
+  --manifest configs/study/scale-analysis.json \
+  --check results/v2/scale-summary.json --output /tmp/v2-scale.json
 uv run --no-sync python scripts/check_reproduction.py --output /tmp/v2-reproduction.json
+cmp results/v2/reproduction-summary.json /tmp/v2-reproduction.json
 ```
 
 We also reran eight cases per checkpoint for V2 SFT and upstream 1.7B. Each panel takes one task per family from its original comparison, alternating ID and OOD, without using correctness. All 16 reruns matched the original decoded turns, submissions and grades on the same Mac. These are same-checkpoint checks with the original per-task seeds. [Replay panels](../../configs/study), [Rerun records](../../results/v2/reproduction), [Reproduction summary](../../results/v2/reproduction-summary.json)

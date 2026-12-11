@@ -29,6 +29,17 @@ jobs:
       - run: uv run --no-sync llm-reasoning smoke
       - run: uv run --no-sync python -m llm_reasoning.study.benchmark verify
       - run: uv run --no-sync llm-reasoning verify --data data/v3
+      - name: Regrade the archived V2 comparisons and verify the reruns
+        run: |
+          for analysis in v1-validation validation heldout scale; do
+            uv run --no-sync python -m llm_reasoning.study.analyze \
+              --manifest "configs/study/$analysis-analysis.json" \
+              --check "results/v2/$analysis-summary.json" \
+              --output "$RUNNER_TEMP/v2-$analysis-summary.json"
+          done
+          uv run --no-sync python scripts/check_reproduction.py --root results/v2 \
+            --output "$RUNNER_TEMP/v2-reproduction.json"
+          cmp results/v2/reproduction-summary.json "$RUNNER_TEMP/v2-reproduction.json"
       - name: Regrade the archived V3 comparisons
         run: |
           for analysis in pilot validation prompt policy-validation heldout; do
