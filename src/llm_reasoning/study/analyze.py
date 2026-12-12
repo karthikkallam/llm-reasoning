@@ -18,7 +18,7 @@ from ..grading import submission_matches_task
 from ..schema import Split
 from ..tools import SUBMIT, Invocation
 from .audit_v1 import v1_plans
-from .benchmark import HOLDOUT_ROOT, ROOT, StudyBenchmark, _same_observation
+from .benchmark import HOLDOUT_ROOT, ROOT, StudyBenchmark, _same_observation, load_panel
 from .evaluate import feed_recovery, plan_from_events
 from .models import answer_text
 from .trace import answer_from_trace, call_metrics, independently_grade, relaxed_answer
@@ -293,10 +293,7 @@ def build_summary(run_paths: dict[str, str], comparisons: Sequence[dict]) -> dic
         later, earlier = rows[after], rows[before]
         label = comparison.get("label", f"{after} vs {before}")
         if panel_path := comparison.get("panel"):
-            panel = json.loads(Path(panel_path).read_text())
-            if signature != panel["dataset_sha256"]:
-                raise ValueError(f"{panel_path} belongs to a different benchmark.")
-            ids = set(panel["task_ids"])
+            ids = set(load_panel(Path(panel_path), signature))
             later = [row for row in later if row["id"] in ids]
             earlier = [row for row in earlier if row["id"] in ids]
             if len(later) != len(ids) or len(earlier) != len(ids):

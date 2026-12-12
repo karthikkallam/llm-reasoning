@@ -7,7 +7,13 @@ import pytest
 
 from llm_reasoning.dataset import Benchmark
 from llm_reasoning.study import evaluate
-from llm_reasoning.study.analyze import load_run, paired_delta, regrade, verify_summary
+from llm_reasoning.study.analyze import (
+    build_summary,
+    load_run,
+    paired_delta,
+    regrade,
+    verify_summary,
+)
 from llm_reasoning.study.audit_v1 import audit
 from llm_reasoning.study.benchmark import HOLDOUT_ROOT, StudyBenchmark
 from llm_reasoning.study.trace import ExpectedCall, call_metrics, relaxed_answer
@@ -166,6 +172,28 @@ def test_study_resume_rejects_a_mislabeled_cached_trial(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="Saved trial metadata"):
         evaluate.run_panel(*args, seed=42, token_budget=640)
     assert json.loads(trace.read_text()) == trial
+
+
+def test_restricted_comparison_rejects_duplicate_panel_ids(tmp_path):
+    root = Path("results/v3/validation")
+    runs = {
+        "standard": str(root / "pilot-tools-42/tools"),
+        "upstream": str(root / "upstream-tools-42/tools"),
+    }
+    settings, _ = load_run(Path(runs["standard"]))
+    panel = tmp_path / "panel.json"
+    panel.write_text(
+        json.dumps(
+            {
+                "dataset_sha256": settings["dataset_sha256"],
+                "task_ids": [settings["task_ids"][0]] * 2,
+            }
+        )
+    )
+    comparisons = [{"after": "standard", "before": "upstream", "panel": str(panel)}]
+
+    with pytest.raises(ValueError, match="panel contains duplicate IDs"):
+        build_summary(runs, comparisons)
 
 
 def test_exact_paired_test_counts_only_disagreements():

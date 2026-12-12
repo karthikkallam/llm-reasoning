@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import json
 import math
 from collections import Counter
 from pathlib import Path
@@ -123,6 +124,23 @@ class StudyBenchmark:
         ):
             raise ValueError(f"Wrong count, duplicate ID or split mismatch in {split}.")
         return by_id
+
+
+def load_panel(path: Path, dataset_sha256: str) -> list[str]:
+    try:
+        panel = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise ValueError(f"Could not read panel {path}: {error}") from error
+    if not isinstance(panel, dict):
+        raise ValueError(f"{path}: panel must be a JSON object.")
+    if panel.get("dataset_sha256") != dataset_sha256:
+        raise ValueError(f"{path} belongs to a different benchmark.")
+    ids = panel.get("task_ids")
+    if not isinstance(ids, list) or not ids or not all(isinstance(item, str) for item in ids):
+        raise ValueError(f"{path}: task_ids must be a nonempty list of strings.")
+    if len(ids) != len(set(ids)):
+        raise ValueError(f"{path}: panel contains duplicate IDs.")
+    return ids
 
 
 def sampled_problems(split: Split, seed: int, *, fresh_holdout: bool = False):

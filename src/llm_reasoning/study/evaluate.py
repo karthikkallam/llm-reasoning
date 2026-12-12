@@ -18,7 +18,7 @@ from ..grading import grade_answer, load_json, submission_matches_task
 from ..schema import Answer, Reference, Split, Task, TaskRow
 from ..tools import SUBMIT, Episode, Invocation, calculate
 from .audit_v1 import v1_plans
-from .benchmark import HOLDOUT_ROOT, ROOT, Procedure, StudyBenchmark, StudyRow
+from .benchmark import HOLDOUT_ROOT, ROOT, Procedure, StudyBenchmark, StudyRow, load_panel
 from .calculators import STUDY_SCHEMAS
 from .models import CHECKPOINTS, DEFAULT_SAMPLING, Sampling, StudyBackend
 from .trace import ExpectedCall, call_metrics, independently_grade, relaxed_answer
@@ -394,19 +394,12 @@ def main() -> None:
         cases = v2_cases(benchmark, args.split, args.per_family)
     if args.panel is not None:
         try:
-            panel = json.loads(args.panel.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as error:
-            parser.error(f"Could not read panel {args.panel}: {error}")
-        if not isinstance(panel, dict):
-            parser.error("Panel must be a JSON object.")
-        if panel.get("dataset_sha256") != benchmark.fingerprint:
-            parser.error("Panel must contain the selected benchmark's dataset_sha256.")
-        ids = panel.get("task_ids")
-        if not isinstance(ids, list) or not ids or not all(isinstance(item, str) for item in ids):
-            parser.error("Panel task_ids must be a nonempty list of strings.")
+            ids = load_panel(args.panel, benchmark.fingerprint)
+        except ValueError as error:
+            parser.error(str(error))
         by_id = {case.row.id: case for case in cases}
-        if len(ids) != len(set(ids)) or any(task_id not in by_id for task_id in ids):
-            parser.error("Panel contains duplicate IDs or IDs outside the selected split.")
+        if any(task_id not in by_id for task_id in ids):
+            parser.error("Panel contains IDs outside the selected split.")
         cases = [by_id[task_id] for task_id in ids]
     checkpoint = CHECKPOINTS[args.model]
     backend = StudyBackend(
