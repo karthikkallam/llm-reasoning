@@ -14,6 +14,8 @@ from llm_reasoning.study.analyze import (
     regrade,
     verify_summary,
 )
+from llm_reasoning.study.audit_feed import audit as audit_feed
+from llm_reasoning.study.audit_feed import summarize_retries
 from llm_reasoning.study.audit_v1 import audit
 from llm_reasoning.study.benchmark import HOLDOUT_ROOT, StudyBenchmark
 from llm_reasoning.study.trace import ExpectedCall, call_metrics, relaxed_answer
@@ -26,6 +28,41 @@ def test_relaxed_parse_does_not_guess_between_answers():
     assert relaxed_answer(row, f"```json\n{answer}\n```").answers == {"volatility": 0.33}
     assert relaxed_answer(row, f"{answer}\n{answer}") is None
     assert relaxed_answer(row, '{"answers":{"volatility":0.33,"volatility":0.34}}') is None
+
+
+def test_feed_audit_reproduces_the_published_retry_failure():
+    runs = audit_feed()["runs"]
+    assert runs["sft-17b"]["regraded"] == runs["upstream-4b"]["regraded"] == 64
+    for run in runs.values():
+        familiar = run["by_distribution"]["id"]
+        assert familiar["feedback_errors"] == {"series_moved": 32}
+        assert familiar["first_retry_units"] == {"usd -> usd": 32}
+        assert familiar["retrieved_after_feedback"] == familiar["exact"] == 32
+
+    supervised = runs["sft-17b"]["by_distribution"]["ood"]
+    assert supervised["feedback_errors"] == {"unit_required": 32}
+    assert supervised["first_retry_series_correct"] == supervised["first_retries"] == 32
+    assert supervised["first_retry_units"] == {"cents -> usd": 32}
+    assert supervised["retrieved_after_feedback"] == supervised["exact"] == 0
+
+    upstream = runs["upstream-4b"]["by_distribution"]["ood"]
+    assert upstream["first_retry_units"] == {"cents -> cents": 31, "cents -> usd": 1}
+    assert upstream["retrieved_after_feedback"] == 31
+    assert upstream["exact"] == 29
+
+
+def test_batched_feed_calls_do_not_count_as_a_retry_after_feedback():
+    _, trials = load_run(Path("results/v3/heldout/sft-17b/tool_shot"))
+    trial = next(
+        row for row in trials if (row["family"], row["distribution"]) == ("revision", "id")
+    )
+    first, second, *later = trial["attempt"]["turns"]
+    batched = first | {"calls": first["calls"] + second["calls"]}
+    trial["attempt"]["turns"] = [batched, *later]
+
+    result = summarize_retries([trial])
+    assert result["feedback_errors"] == {"series_moved": 1}
+    assert result["first_retries"] == result["retrieved_after_feedback"] == 0
 
 
 def test_semantic_metrics_distinguish_valid_from_wrong_annualization():
