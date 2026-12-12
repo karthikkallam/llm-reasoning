@@ -140,6 +140,8 @@ The holdout measures transfer between synthetic quantitative workflows with shor
 
 ## Reproduce the analysis
 
+Keep the V2 corpus alongside V3 when moving the benchmark. With an absolute path to `data/v3`, the verify command can find the sibling `v2` directory from any working directory.
+
 ```sh
 uv sync --locked
 uv run --no-sync llm-reasoning verify --data data/v3

@@ -28,6 +28,17 @@ def test_fresh_holdout_reuses_development_splits_and_has_no_old_inputs():
     assert set(Counter((row.family, row.distribution) for row in selected).values()) == {32}
 
 
+def test_holdout_finds_its_development_corpus_outside_the_checkout(tmp_path, monkeypatch):
+    root = HOLDOUT_ROOT.resolve()
+    original = StudyBenchmark()
+    monkeypatch.chdir(tmp_path)
+
+    holdout = StudyBenchmark(root)
+    assert holdout.manifest.source_sha256 == original.fingerprint
+    assert len(holdout.tasks("validation")) == 400
+    assert len(holdout.tasks("test")) == 800
+
+
 def test_handoff_requires_a_prior_model_turn():
     benchmark = StudyBenchmark()
     row = next(row for row in benchmark.tasks("validation") if row.family == "options")

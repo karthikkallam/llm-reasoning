@@ -58,13 +58,16 @@ class StudyManifest(Contract):
 
 
 class StudyBenchmark:
-    def __init__(self, root: Path = ROOT, *, source: Path = ROOT) -> None:
+    def __init__(self, root: Path = ROOT, *, source: Path | None = None) -> None:
         self.root = root
         raw = (root / "manifest.json").read_bytes()
         self.manifest = StudyManifest.model_validate_json(raw)
         self.fingerprint = hashlib.sha256(raw).hexdigest()
         self.source = None
         if self.manifest.version == 3:
+            if source is None:
+                sibling = root.resolve().parent / ROOT.name
+                source = sibling if (sibling / "manifest.json").is_file() else ROOT
             if root.resolve() == source.resolve():
                 raise ValueError("A holdout's source must be the separate V2 corpus.")
             inherited = StudyBenchmark(source, source=source)
