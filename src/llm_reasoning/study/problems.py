@@ -543,19 +543,25 @@ def revision(rng: Generator, ood: bool, layout: int) -> Problem:
     old_id = f"book-{identifier}"
     quoted_id = old_id if ood else f"daily-{rng.integers(100000, 999999)}"
     prices = path(rng, 0.040 if ood else 0.015, length=5)
-    frequency, periods = ("weekly", 52) if ood else ("daily", 252)
     feed = QuoteFeed(
         original=ReadArgs(series=old_id, unit="usd"),
         replacement=ReadArgs(series=quoted_id, unit="cents" if ood else "usd"),
         closes_usd=prices,
     )
+    return quote_feed_problem(feed, weekly=ood, layout=layout)
+
+
+def quote_feed_problem(feed: QuoteFeed, *, weekly: bool, layout: int) -> Problem:
+    frequency, periods = ("weekly", 52) if weekly else ("daily", 252)
+    prices = list(feed.closes_usd)
     context = (
         "The report needs the correct quote feed for an archived security.",
         "Complete a risk ticket whose recorded quote request is stale.",
         "An overnight run is waiting for the correct closing-price series.",
     )[layout]
     prompt = (
-        f"{context} First request series {old_id} in usd with read_closes. "
+        f"{context} First request series {feed.original.series} in {feed.original.unit} "
+        "with read_closes. "
         "If the feed reports an error, record its code and retry using the series and unit "
         "from the returned metadata. Price data are available through the feed. "
         f"The closes are {frequency} and use {periods} intervals per year. "
@@ -564,7 +570,7 @@ def revision(rng: Generator, ood: bool, layout: int) -> Problem:
         "and volatility_pct in percent."
     )
     workflow = Workflow(feed)
-    error = "unit_required" if ood else "series_moved"
+    error = "unit_required" if feed.original.series == feed.replacement.series else "series_moved"
     retry = workflow.call("read_closes", expected_error=error, **feed.original.model_dump())
     data = workflow.call("read_closes", **retry)
     closes = data["closes"]
