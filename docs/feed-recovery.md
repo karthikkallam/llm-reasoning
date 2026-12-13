@@ -69,3 +69,11 @@ These development results cover 16 synthetic price paths, one checkpoint, and gr
 ```sh
 uv run --no-sync python -m llm_reasoning.study.feed_pilot results/feed-recovery/pilot --verify
 ```
+
+## Conversion demonstration protocol
+
+Both arms copy the live retry metadata and rerun all 48 development cases on the same device. The control uses the original training example `train-revision-012`. The treatment keeps its prompt, series, prices, annualization, error code, and final JSON. It changes the replacement's unit to `cents` and regenerates the verified tool trajectory so the example shows a 9,213-cent close reported as $92.13. Greedy decoding, the system prompt, and the tool and token limits match the pilot.
+
+The primary measure is the paired exact-answer count on the 32 cases requiring cents. Record the unit proposed before each retry edit, retrieval, final field accuracy, how often a raw cents value reaches the dollar field, and end-to-end latency. Advance the treatment to a fresh holdout if it solves more cents cases, reports fewer unconverted closes, and matches the control's first-retry retrieval count on the cents cases and exact-answer count on the 16 rename-only cases. Use the full development panel for this decision.
+
+Add `--compare-demo` to the pilot inference and verification commands and use a new output directory. The [Feed conversion experiment workflow](../.github/workflows/feed-conversion.yaml) runs the same comparison on a standard Linux CPU runner and saves the settings, transcripts, paired summary, and CPU model information.

@@ -1,0 +1,64 @@
+name: Feed conversion experiment
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: feed-conversion
+
+jobs:
+  benchmark:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 160
+    env:
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: "1"
+      HF_HUB_DISABLE_XET: "1"
+      UV_NO_CACHE: "1"
+      WANDB_MODE: offline
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.7"
+          enable-cache: false
+      - name: Install the locked CPU inference dependencies
+        run: |
+          uv venv --python 3.12
+          uv export --locked --no-dev --extra training --no-hashes --no-emit-project \
+            --output-file "$RUNNER_TEMP/feed-constraints.txt"
+          uv pip install --torch-backend cpu --constraint "$RUNNER_TEMP/feed-constraints.txt" '.[training]'
+      - name: Fetch the pinned checkpoint and released adapter
+        run: |
+          uv run --no-sync hf download Qwen/Qwen3-1.7B \
+            --revision 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e --local-dir models/qwen3-1.7b
+          release=https://github.com/karthikkallam/llm-reasoning/releases/download/v0.4.0
+          archive=sft-tools-1536-42-adapter.tgz
+          cd "$RUNNER_TEMP"
+          curl --fail --retry 3 --location --remote-name "$release/$archive"
+          curl --fail --retry 3 --location --remote-name "$release/SHA256SUMS"
+          awk -v name="$archive" '$2 == name' SHA256SUMS | sha256sum --check -
+          mkdir -p feed-adapter
+          tar -xzf "$archive" -C feed-adapter
+      - name: Run and independently regrade both demonstrations
+        env:
+          HF_HUB_OFFLINE: "1"
+          HF_DATASETS_OFFLINE: "1"
+        run: |
+          output=runs/feed-recovery/conversion
+          mkdir -p "$output"
+          lscpu > "$output/hardware.txt"
+          uv run --no-sync python -u -m llm_reasoning.study.feed_pilot "$output" \
+            --compare-demo --device cpu --model-path models/qwen3-1.7b \
+            --adapter "$RUNNER_TEMP/feed-adapter/adapter"
+          uv run --no-sync python -m llm_reasoning.study.feed_pilot "$output" --compare-demo --verify
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: feed-conversion-results
+          path: runs/feed-recovery/conversion
+          retention-days: 3

@@ -1,10 +1,11 @@
-"""Measure what changes when the first quote-feed retry copies the observed metadata."""
+"""Compare quote-feed retries and cents-to-dollars demonstrations on paired cases."""
 
 import argparse
 import hashlib
 import json
 import math
 import platform
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import asdict
 from pathlib import Path
@@ -15,20 +16,49 @@ from ..backends import select_device
 from ..dataset import digest_file, write_json
 from ..generate import json_line
 from ..grading import grade_answer
+from ..schema import Answer, Reference
 from ..tools import Observation, make_call
 from .audit_feed import RETRY_ERRORS, summarize_retries
-from .benchmark import HOLDOUT_ROOT, StudyBenchmark
+from .benchmark import HOLDOUT_ROOT, Procedure, StudyBenchmark, StudyRow
 from .calculators import STUDY_SCHEMAS, ReadArgs
 from .evaluate import CONDITIONS, answer_for_training, demonstration
 from .feed_panel import FeedCase, load_development_panel, panel_digest
 from .models import CHECKPOINTS, Sampling, StudyBackend, checkpoint_dtype
+from .problems import quote_feed_problem
 from .trace import answer_from_trace, independently_grade
 
 ARMS = ("native", "copy_metadata")
+DEMONSTRATION_ARMS = ("copy_metadata", "conversion_demo")
 DEMO_ID = "train-revision-012"
 TOKEN_BUDGET = 640
 SEED = 42
 SAMPLING = Sampling(temperature=0)
+
+
+def conversion_demonstration(
+    row: StudyRow, procedure: Procedure, reference: Reference
+) -> list[Message]:
+    feed = procedure.feed
+    if (
+        feed is None
+        or feed.original.unit != "usd"
+        or feed.replacement.unit != "usd"
+        or feed.original.series == feed.replacement.series
+    ):
+        raise ValueError(f"{row.id} must demonstrate a rename with dollar closes.")
+    calculator = procedure.events[-1]
+    periods = json.loads(calculator.call.arguments)["periods_per_year"]
+    replacement = feed.replacement.model_copy(update={"unit": "cents"})
+    example = quote_feed_problem(
+        feed.model_copy(update={"replacement": replacement}),
+        weekly=periods == 52,
+        layout=row.layout,
+    )
+    if not row.prompt.startswith(example.prompt):
+        raise ValueError(f"{row.id} changed wording in the cents demonstration.")
+    if not grade_answer(row, reference, Answer(answers=example.solved)).success:
+        raise ValueError(f"{row.id} changed its dollar answers in the cents demonstration.")
+    return demonstration(row.prompt, example.workflow.events, answer_for_training(reference))
 
 
 class CopyMetadata:
@@ -86,7 +116,7 @@ class CopyMetadata:
 
 def evaluate_trial(backend: Backend, case: FeedCase, shots: Sequence[Message], arm: str) -> dict:
     task = case.row.public()
-    editor = CopyMetadata(backend) if arm == "copy_metadata" else None
+    editor = CopyMetadata(backend) if arm in DEMONSTRATION_ARMS else None
     attempt = run_agent(
         editor if editor is not None else backend,
         task,
@@ -158,7 +188,9 @@ def reports_cents_as_dollars(trial: dict) -> bool:
     )
 
 
-def summarize(trials: dict[tuple[str, str], dict], cases: Sequence[FeedCase]) -> dict:
+def summarize(
+    trials: dict[tuple[str, str], dict], cases: Sequence[FeedCase], arms: tuple[str, str] = ARMS
+) -> dict:
     groups = {
         "requires_cents": [case for case in cases if case.row.group != "rename_only"],
         **{
@@ -168,7 +200,7 @@ def summarize(trials: dict[tuple[str, str], dict], cases: Sequence[FeedCase]) ->
     }
     summary = {}
     for group, members in groups.items():
-        native, copied = ([trials[case.row.id, arm] for case in members] for arm in ARMS)
+        baseline, treatment = ([trials[case.row.id, arm] for case in members] for arm in arms)
         metrics = {
             arm: summarize_retries(rows)
             | {
@@ -179,19 +211,32 @@ def summarize(trials: dict[tuple[str, str], dict], cases: Sequence[FeedCase]) ->
                 },
                 "unconverted_cents_answers": sum(reports_cents_as_dollars(row) for row in rows),
             }
-            for arm, rows in zip(ARMS, (native, copied), strict=True)
+            for arm, rows in zip(arms, (baseline, treatment), strict=True)
         }
         matched = [
             (a["grade"]["success"], b["grade"]["success"])
-            for a, b in zip(native, copied, strict=True)
+            for a, b in zip(baseline, treatment, strict=True)
         ]
+        edits = {
+            arm: [row["metadata_edit"] for row in rows if row["metadata_edit"] is not None]
+            for arm, rows in zip(arms, (baseline, treatment), strict=True)
+        }
+        applied = {arm: sum(edit["applied"] for edit in records) for arm, records in edits.items()}
+        if arms == DEMONSTRATION_ARMS:
+            for arm, records in edits.items():
+                metrics[arm]["proposed_retry_units"] = dict(
+                    Counter(
+                        f"{edit['amended_arguments']['unit']} -> {edit['original_arguments'].get('unit')}"
+                        for edit in records
+                        if edit["executed"]
+                    )
+                )
+        treatment_label = "copy" if arms == ARMS else arms[1]
         summary[group] = metrics | {
-            "metadata_edits_applied": sum(
-                bool((row["metadata_edit"] or {}).get("applied")) for row in copied
-            ),
+            "metadata_edits_applied": applied[arms[1]] if arms == ARMS else applied,
             "paired_exact": {
-                "copy_only": matched.count((False, True)),
-                "native_only": matched.count((True, False)),
+                f"{treatment_label}_only": matched.count((False, True)),
+                f"{arms[0]}_only": matched.count((True, False)),
                 "both": matched.count((True, True)),
                 "neither": matched.count((False, False)),
             },
@@ -207,6 +252,11 @@ def main() -> None:
     parser.add_argument("--device", choices=("auto", "mps", "cpu"), default="auto")
     parser.add_argument("--pairs", type=int, help="Use the first N pairs for a hardware smoke run.")
     parser.add_argument(
+        "--compare-demo",
+        action="store_true",
+        help="Compare demonstrations with retry editing fixed.",
+    )
+    parser.add_argument(
         "--verify", action="store_true", help="Replay a complete run without a model."
     )
     args = parser.parse_args()
@@ -218,11 +268,11 @@ def main() -> None:
         cases = [case for case in cases if case.pair_id < args.pairs]
     benchmark = StudyBenchmark(HOLDOUT_ROOT)
     row = next(row for row in benchmark.tasks("train") if row.id == DEMO_ID)
-    shots = demonstration(
-        row.prompt,
-        benchmark.procedures("train")[DEMO_ID].events,
-        answer_for_training(benchmark.references("train")[DEMO_ID]),
-    )
+    procedure = benchmark.procedures("train")[DEMO_ID]
+    reference = benchmark.references("train")[DEMO_ID]
+    shots = demonstration(row.prompt, procedure.events, answer_for_training(reference))
+    arms = DEMONSTRATION_ARMS if args.compare_demo else ARMS
+    demonstrations = dict.fromkeys(arms, shots)
     lock = json.loads(Path("configs/v3/heldout-lock.json").read_text(encoding="utf-8"))
     adapter_sha = next(arm["adapter_sha256"] for arm in lock["arms"] if arm["label"] == "sft-17b")
     context = [CONDITIONS["tool_shot"].system, shots, STUDY_SCHEMAS]
@@ -241,6 +291,13 @@ def main() -> None:
         "thinking": False,
         "seed": SEED,
     }
+    if args.compare_demo:
+        demonstrations["conversion_demo"] = conversion_demonstration(row, procedure, reference)
+        conversion_context = [context[0], demonstrations["conversion_demo"], context[2]]
+        settings["comparison"] = "conversion_demonstration"
+        settings["conversion_context_sha256"] = hashlib.sha256(
+            json_line(conversion_context).encode()
+        ).hexdigest()
     settings_path = args.output / "settings.json"
     if args.verify:
         actual = json.loads(settings_path.read_text(encoding="utf-8"))
@@ -281,15 +338,16 @@ def main() -> None:
     traces_path = args.output / "trials.json"
     rows = json.loads(traces_path.read_text(encoding="utf-8")) if traces_path.exists() else []
     trials = {(trial["id"], trial["arm"]): trial for trial in rows}
-    expected = {(case.row.id, arm) for case in cases for arm in ARMS}
+    expected = {(case.row.id, arm) for case in cases for arm in arms}
     if len(trials) != len(rows) or not trials.keys() <= expected:
         raise ValueError(f"{traces_path} contains unexpected or duplicate trials.")
     if args.verify and trials.keys() != expected:
         raise ValueError(f"{traces_path} is incomplete.")
     backend = None
     for index, case in enumerate(cases):
-        for arm in ARMS if index % 2 == 0 else reversed(ARMS):
+        for arm in arms if index % 2 == 0 else reversed(arms):
             key = (case.row.id, arm)
+            shots = demonstrations[arm]
             if key in trials:
                 verify_trial(trials[key], case, shots, arm)
                 continue
@@ -306,7 +364,7 @@ def main() -> None:
             write_json(traces_path, list(trials.values()))
             print(f"{len(trials)}/{len(expected)} {case.row.id} {arm}", flush=True)
 
-    summary = summarize(trials, cases)
+    summary = summarize(trials, cases, arms)
     summary_path = args.output / "summary.json"
     if args.verify:
         if json.loads(summary_path.read_text(encoding="utf-8")) != summary:
