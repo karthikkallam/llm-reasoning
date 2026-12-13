@@ -34,3 +34,38 @@ uv run --no-sync python -m llm_reasoning.study.feed_panel
 Compare two runs of the released 1.7B adapter on the same development IDs. Both use the V3 tool prompt with its verified training demonstration, greedy decoding, and the V3 limits of four model turns, three tool calls, and 640 generated tokens. In the diagnostic run, when the model requests its first later `read_closes` call after a retryable feed error, copy the series and unit from that observed response into the call. Record the original arguments, the executed arguments, and whether the edit applied.
 
 Measure exact-answer accuracy on the cases that require cents, correct first retries, successful retrieval, and end-to-end latency. Use the rename-only cases to check for regressions. Count missing retries and missing answers in the full case denominators. Use the paired case results to decide whether to try a verified unit-change demonstration or investigate how the model uses the retrieved prices.
+
+### Run and verify the pilot
+
+Use the pinned Qwen3-1.7B base model and the released V3 supervised adapter. The run saves each trial before starting the next one. Repeat the command to resume with the recorded settings. Use `--device cpu` for a separate CPU run or `--pairs 1` with a separate output directory for a hardware check. [Released adapter and checksum commands](../README.md#run-the-trained-adapter)
+
+```sh
+uv sync --locked --extra training
+uv run --no-sync hf download Qwen/Qwen3-1.7B \
+  --revision 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e --local-dir models/qwen3-1.7b
+uv run --no-sync python -m llm_reasoning.study.feed_pilot runs/feed-recovery/local \
+  --model-path models/qwen3-1.7b \
+  --adapter runs/v3/artifacts/sft-tools-1536-42/adapter --device mps
+uv run --no-sync python -m llm_reasoning.study.feed_pilot runs/feed-recovery/local --verify
+```
+
+The verifier reconstructs the episodes from the raw model text, replays their tools, independently scores the answers, and checks the paired summary. It runs on CPU without loading model weights. Inference alternates which arm runs first across cases. The reported latency includes generation and tool execution for each episode and excludes loading the checkpoint.
+
+### Development pilot results
+
+The released adapter ran all 96 episodes on an Apple M2 Pro with 16 GB of unified memory, using PyTorch MPS in bfloat16. The raw generations matched across arms up to and including the retry on all 48 cases. The native model copied the requested series in all 32 cases that required cents and sent `usd` on every one. Copying the tool's metadata made all 32 first retries succeed and produced 15 exact answers. [Run settings](../results/feed-recovery/pilot/settings.json), [Paired summary](../results/feed-recovery/pilot/summary.json)
+
+| Feed change | Cases | Successful first retries, native / copied | Exact, native / copied | Median seconds, native / copied |
+| --- | ---: | ---: | ---: | ---: |
+| Rename only | 16 | 16 / 16 | 16 / 16 | 21.76 / 21.75 |
+| Unit only | 16 | 0 / 16 | 0 / 7 | 20.34 / 21.93 |
+| Rename and unit | 16 | 0 / 16 | 0 / 8 | 20.15 / 22.01 |
+| All cases requiring cents | 32 | 0 / 32 | 0 / 15 | 20.29 / 21.98 |
+
+After a successful cents retrieval, the model got the error code and volatility right in all 32 cases. In the remaining 17 failures it put the raw cents value in `last_close_usd`. For example, case `validation-revision-9001` gave the correct volatility of about 41.862% and reported `12125.0` for a close worth $121.25. Volatility uses log returns, so scaling all prices by 100 leaves it unchanged. The final close must be converted separately. [Raw episodes](../results/feed-recovery/pilot/trials.json)
+
+These development results cover 16 synthetic price paths, one checkpoint, and greedy decoding. The next comparison will keep the retry edit fixed and test whether a verified example of converting the retrieved close improves the final answer. A fresh holdout will measure generalization after development selects the intervention.
+
+```sh
+uv run --no-sync python -m llm_reasoning.study.feed_pilot results/feed-recovery/pilot --verify
+```
