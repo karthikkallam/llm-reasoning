@@ -112,3 +112,22 @@ uv run --no-sync python -m llm_reasoning.study.feed_pilot runs/feed-recovery/hol
   --adapter runs/v3/artifacts/sft-tools-1536-42/adapter
 uv run --no-sync python -m llm_reasoning.study.feed_pilot runs/feed-recovery/holdout --holdout --verify
 ```
+
+### Holdout results
+
+The cents demonstration raised exact answers on held-out cents cases from 28/64 to 61/64, a gain of 51.6 percentage points with a 95% path-level bootstrap interval of [32.8, 70.3]. It fixed 35 of the control's errors and introduced two. Each arm solved all 32 rename-only cases. [Paired summary](../results/feed-recovery/holdout/summary.json)
+
+| Feed change | Cases | Exact, control / cents example | Retry proposals with correct metadata, control / cents example | Median seconds, control / cents example |
+| --- | ---: | ---: | ---: | ---: |
+| Rename only | 32 | 32 / 32 | 32 / 32 | 21.49 / 21.26 |
+| Unit only | 32 | 15 / 30 | 0 / 32 | 21.84 / 21.18 |
+| Rename and unit | 32 | 13 / 31 | 0 / 32 | 21.75 / 21.39 |
+| All cases requiring cents | 64 | 28 / 61 | 0 / 64 | 21.78 / 21.23 |
+
+Both arms retrieved the prices on all 96 first retries. The retry rule made 64 edits in the control and zero with the cents demonstration. After retrieval, the control reported raw cents as dollars in 36 answers. The cents example eliminated that error and reported one tenth of the required dollar amount in three answers across two paths. For `test-revision-10013`, it retrieved 13,860 cents and reported `13.86` for a close worth $138.60. The error code and volatility were correct in every episode. [Raw transcripts](../results/feed-recovery/holdout/trials.json)
+
+The 192 episodes took 69.7 minutes on the Apple M2 Pro in bfloat16, excluding model loading. The result measures this checkpoint and demonstration on synthetic quote feeds with three metadata changes. [Run settings](../results/feed-recovery/holdout/settings.json)
+
+```sh
+uv run --no-sync python -m llm_reasoning.study.feed_pilot results/feed-recovery/holdout --holdout --verify
+```

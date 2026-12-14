@@ -34,6 +34,7 @@ jobs:
         run: |
           uv run --no-sync python -m llm_reasoning.study.feed_pilot results/feed-recovery/pilot --verify
           uv run --no-sync python -m llm_reasoning.study.feed_pilot results/feed-recovery/conversion --compare-demo --verify
+          uv run --no-sync python -m llm_reasoning.study.feed_pilot results/feed-recovery/holdout --holdout --verify
       - name: Regrade the archived V2 comparisons and verify the reruns
         run: |
           for analysis in v1-validation validation heldout scale; do
