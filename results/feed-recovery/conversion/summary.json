@@ -1,0 +1,252 @@
+{
+  "rename_and_unit": {
+    "conversion_demo": {
+      "exact": 15,
+      "feedback_errors": {
+        "series_moved": 16
+      },
+      "fields_correct": {
+        "feed_error": 16,
+        "last_close_usd": 15,
+        "volatility_pct": 16
+      },
+      "first_retries": 16,
+      "first_retry_retrieved": 16,
+      "first_retry_series_correct": 16,
+      "first_retry_unit_correct": 16,
+      "first_retry_units": {
+        "cents -> cents": 16
+      },
+      "median_elapsed_ms": 24711.38,
+      "proposed_retry_units": {
+        "cents -> cents": 16
+      },
+      "retrieved_after_feedback": 16,
+      "tasks": 16,
+      "unconverted_cents_answers": 0
+    },
+    "copy_metadata": {
+      "exact": 8,
+      "feedback_errors": {
+        "series_moved": 16
+      },
+      "fields_correct": {
+        "feed_error": 16,
+        "last_close_usd": 8,
+        "volatility_pct": 16
+      },
+      "first_retries": 16,
+      "first_retry_retrieved": 16,
+      "first_retry_series_correct": 16,
+      "first_retry_unit_correct": 16,
+      "first_retry_units": {
+        "cents -> cents": 16
+      },
+      "median_elapsed_ms": 26459.71,
+      "proposed_retry_units": {
+        "cents -> usd": 16
+      },
+      "retrieved_after_feedback": 16,
+      "tasks": 16,
+      "unconverted_cents_answers": 8
+    },
+    "metadata_edits_applied": {
+      "conversion_demo": 0,
+      "copy_metadata": 16
+    },
+    "paired_exact": {
+      "both": 8,
+      "conversion_demo_only": 7,
+      "copy_metadata_only": 0,
+      "neither": 1
+    }
+  },
+  "rename_only": {
+    "conversion_demo": {
+      "exact": 16,
+      "feedback_errors": {
+        "series_moved": 16
+      },
+      "fields_correct": {
+        "feed_error": 16,
+        "last_close_usd": 16,
+        "volatility_pct": 16
+      },
+      "first_retries": 16,
+      "first_retry_retrieved": 16,
+      "first_retry_series_correct": 16,
+      "first_retry_unit_correct": 16,
+      "first_retry_units": {
+        "usd -> usd": 16
+      },
+      "median_elapsed_ms": 25152.54,
+      "proposed_retry_units": {
+        "usd -> usd": 16
+      },
+      "retrieved_after_feedback": 16,
+      "tasks": 16,
+      "unconverted_cents_answers": 0
+    },
+    "copy_metadata": {
+      "exact": 16,
+      "feedback_errors": {
+        "series_moved": 16
+      },
+      "fields_correct": {
+        "feed_error": 16,
+        "last_close_usd": 16,
+        "volatility_pct": 16
+      },
+      "first_retries": 16,
+      "first_retry_retrieved": 16,
+      "first_retry_series_correct": 16,
+      "first_retry_unit_correct": 16,
+      "first_retry_units": {
+        "usd -> usd": 16
+      },
+      "median_elapsed_ms": 26346.07,
+      "proposed_retry_units": {
+        "usd -> usd": 16
+      },
+      "retrieved_after_feedback": 16,
+      "tasks": 16,
+      "unconverted_cents_answers": 0
+    },
+    "metadata_edits_applied": {
+      "conversion_demo": 0,
+      "copy_metadata": 0
+    },
+    "paired_exact": {
+      "both": 16,
+      "conversion_demo_only": 0,
+      "copy_metadata_only": 0,
+      "neither": 0
+    }
+  },
+  "requires_cents": {
+    "conversion_demo": {
+      "exact": 30,
+      "feedback_errors": {
+        "series_moved": 16,
+        "unit_required": 16
+      },
+      "fields_correct": {
+        "feed_error": 32,
+        "last_close_usd": 30,
+        "volatility_pct": 32
+      },
+      "first_retries": 32,
+      "first_retry_retrieved": 32,
+      "first_retry_series_correct": 32,
+      "first_retry_unit_correct": 32,
+      "first_retry_units": {
+        "cents -> cents": 32
+      },
+      "median_elapsed_ms": 25170.66,
+      "proposed_retry_units": {
+        "cents -> cents": 32
+      },
+      "retrieved_after_feedback": 32,
+      "tasks": 32,
+      "unconverted_cents_answers": 0
+    },
+    "copy_metadata": {
+      "exact": 15,
+      "feedback_errors": {
+        "series_moved": 16,
+        "unit_required": 16
+      },
+      "fields_correct": {
+        "feed_error": 32,
+        "last_close_usd": 15,
+        "volatility_pct": 32
+      },
+      "first_retries": 32,
+      "first_retry_retrieved": 32,
+      "first_retry_series_correct": 32,
+      "first_retry_unit_correct": 32,
+      "first_retry_units": {
+        "cents -> cents": 32
+      },
+      "median_elapsed_ms": 26928.08,
+      "proposed_retry_units": {
+        "cents -> usd": 32
+      },
+      "retrieved_after_feedback": 32,
+      "tasks": 32,
+      "unconverted_cents_answers": 17
+    },
+    "metadata_edits_applied": {
+      "conversion_demo": 0,
+      "copy_metadata": 32
+    },
+    "paired_exact": {
+      "both": 15,
+      "conversion_demo_only": 15,
+      "copy_metadata_only": 0,
+      "neither": 2
+    }
+  },
+  "unit_only": {
+    "conversion_demo": {
+      "exact": 15,
+      "feedback_errors": {
+        "unit_required": 16
+      },
+      "fields_correct": {
+        "feed_error": 16,
+        "last_close_usd": 15,
+        "volatility_pct": 16
+      },
+      "first_retries": 16,
+      "first_retry_retrieved": 16,
+      "first_retry_series_correct": 16,
+      "first_retry_unit_correct": 16,
+      "first_retry_units": {
+        "cents -> cents": 16
+      },
+      "median_elapsed_ms": 25221.42,
+      "proposed_retry_units": {
+        "cents -> cents": 16
+      },
+      "retrieved_after_feedback": 16,
+      "tasks": 16,
+      "unconverted_cents_answers": 0
+    },
+    "copy_metadata": {
+      "exact": 7,
+      "feedback_errors": {
+        "unit_required": 16
+      },
+      "fields_correct": {
+        "feed_error": 16,
+        "last_close_usd": 7,
+        "volatility_pct": 16
+      },
+      "first_retries": 16,
+      "first_retry_retrieved": 16,
+      "first_retry_series_correct": 16,
+      "first_retry_unit_correct": 16,
+      "first_retry_units": {
+        "cents -> cents": 16
+      },
+      "median_elapsed_ms": 27599.91,
+      "proposed_retry_units": {
+        "cents -> usd": 16
+      },
+      "retrieved_after_feedback": 16,
+      "tasks": 16,
+      "unconverted_cents_answers": 9
+    },
+    "metadata_edits_applied": {
+      "conversion_demo": 0,
+      "copy_metadata": 16
+    },
+    "paired_exact": {
+      "both": 7,
+      "conversion_demo_only": 8,
+      "copy_metadata_only": 0,
+      "neither": 1
+    }
+  }
+}

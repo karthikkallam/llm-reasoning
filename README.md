@@ -24,7 +24,7 @@ The smoke test runs a causal backtest. Verification checks the 5,200 prompts, in
 
 Every checkpoint used one verified training demonstration and the same calculator and decoding budgets on an RTX 4090. The supervised model led overall and used 4,818 MiB of sampled device memory against 10,489 MiB for 4B. Upstream 4B led on shifted workflows, particularly recovery from changed feed units, and had lower median latency. On the selected curriculum, native GRPO had three tied reward groups in 16 updates in both seeds. The held-out results show no clear gain from GRPO over continued supervision or the original supervised checkpoint. [Matched results](results/v3/heldout-summary.json), [Resource records](results/v3/cuda-final-resources/summary.json)
 
-A paired development pilot isolated the feed failure. Copying the tool's retry metadata recovered all 32 cents-denominated reads and yielded 15 exact answers. The other 17 answers used the retrieved close in cents where the task required dollars. [Feed recovery pilot](docs/feed-recovery.md#development-pilot-results)
+In 32 development cases requiring cents, copying the tool's retry metadata recovered every read and yielded 15 exact answers. A matched cents demonstration raised exact answers to 30 and kept all 16 rename-only controls correct. [Feed recovery experiments](docs/feed-recovery.md#conversion-demonstration-results)
 
 [Executed notebook](notebooks/study-v3.ipynb) · [Technical learning guide](docs/v3/learning-guide.md) · [Experiment ledger](docs/v3/progress.md) · [V3 release and downloads](https://github.com/karthikkallam/llm-reasoning/releases/tag/v0.4.0)
 

@@ -77,3 +77,22 @@ Both arms copy the live retry metadata and rerun all 48 development cases on the
 The primary measure is the paired exact-answer count on the 32 cases requiring cents. Record the unit proposed before each retry edit, retrieval, final field accuracy, how often a raw cents value reaches the dollar field, and end-to-end latency. Advance the treatment to a fresh holdout if it solves more cents cases, reports fewer unconverted closes, and matches the control's first-retry retrieval count on the cents cases and exact-answer count on the 16 rename-only cases. Use the full development panel for this decision.
 
 Add `--compare-demo` to the pilot inference and verification commands and use a new output directory. The [Feed conversion experiment workflow](../.github/workflows/feed-conversion.yaml) runs the same comparison on a standard Linux CPU runner and saves the settings, transcripts, paired summary, and CPU model information.
+
+### Conversion demonstration results
+
+The Mac ran both demonstrations across all 48 development cases using MPS and bfloat16. The cents example doubled exact answers on the 32 cases requiring cents, from 15 to 30. Fifteen failures became exact answers and every previously correct answer stayed correct. Both arms retrieved the prices on all 48 first retries. The model proposed the correct series and unit on every retry with the cents example, so the retry edit had nothing to change in that arm. The control proposed `usd` on all 32 cents cases. [Run settings](../results/feed-recovery/conversion/settings.json), [Paired summary](../results/feed-recovery/conversion/summary.json)
+
+| Feed change | Cases | Exact, control / cents example | Unconverted closes, control / cents example | Median seconds, control / cents example |
+| --- | ---: | ---: | ---: | ---: |
+| Rename only | 16 | 16 / 16 | 0 / 0 | 26.35 / 25.15 |
+| Unit only | 16 | 7 / 15 | 9 / 0 | 27.60 / 25.22 |
+| Rename and unit | 16 | 8 / 15 | 8 / 0 | 26.46 / 24.71 |
+| All cases requiring cents | 32 | 15 / 30 | 17 / 0 | 26.93 / 25.17 |
+
+The two errors came from the same price path. The feed returned 12,258 cents, worth $122.58. The model put `12.258` in `last_close_usd` in both cases and got the error code and volatility right. The cents example met the predeclared selection rule and advances to a fresh holdout with the same retry rule. The holdout will record how often an edit is needed. [Raw episodes](../results/feed-recovery/conversion/trials.json)
+
+The Linux CPU attempt reached the 160-minute job limit with 61 episodes saved. All 61 were replayed and independently regraded. The selection counts above use the complete matched Mac run. [CPU workflow](https://github.com/karthikkallam/llm-reasoning/actions/runs/49163589024), [Partial CPU traces](../results/feed-recovery/conversion/cpu-partial/trials.json)
+
+```sh
+uv run --no-sync python -m llm_reasoning.study.feed_pilot results/feed-recovery/conversion --compare-demo --verify
+```
