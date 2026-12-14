@@ -1,4 +1,4 @@
-"""Construct and verify the paired development cases for quote-feed recovery."""
+"""Construct and verify paired development and holdout cases for quote-feed recovery."""
 
 import argparse
 import hashlib
@@ -6,6 +6,7 @@ import json
 from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Literal
 
 import numpy as np
 
@@ -17,6 +18,8 @@ from .calculators import QuoteFeed, ReadArgs
 from .problems import path, quote_feed_problem
 
 DEVELOPMENT_PANEL = Path("configs/feed-recovery/development.json")
+HOLDOUT_PANEL = Path("configs/feed-recovery/holdout.json")
+PanelSplit = Literal["validation", "test"]
 
 
 class FeedCase(Contract):
@@ -26,7 +29,9 @@ class FeedCase(Contract):
     procedure: Procedure
 
 
-def generate_cases(seed: int, pairs: int, first_task_number: int) -> list[FeedCase]:
+def generate_cases(
+    seed: int, pairs: int, first_task_number: int, *, split: PanelSplit = "validation"
+) -> list[FeedCase]:
     cases = []
     for pair_id in range(pairs):
         rng = np.random.default_rng(np.random.SeedSequence([seed, pair_id]))
@@ -44,7 +49,7 @@ def generate_cases(seed: int, pairs: int, first_task_number: int) -> list[FeedCa
                 original=original, replacement=ReadArgs(series=series, unit=unit), closes_usd=prices
             )
             problem = quote_feed_problem(feed, weekly=weekly, layout=layout)
-            task_id = f"validation-revision-{first_task_number + len(cases):03d}"
+            task_id = f"{split}-revision-{first_task_number + len(cases):03d}"
             row = StudyRow(
                 id=task_id,
                 family="revision",
@@ -78,18 +83,35 @@ def panel_digest(cases: Sequence[FeedCase]) -> str:
     return hashlib.sha256(json_line(records).encode()).hexdigest()
 
 
-def load_development_panel(manifest: Path = DEVELOPMENT_PANEL) -> list[FeedCase]:
+def _load_panel(manifest: Path, split: PanelSplit) -> list[FeedCase]:
     spec = json.loads(manifest.read_text(encoding="utf-8"))
-    cases = generate_cases(spec["seed"], spec["pairs"], spec["first_task_number"])
+    if spec.get("split", "validation") != split:
+        raise ValueError(f"{manifest}: expected split {split}.")
+    cases = generate_cases(spec["seed"], spec["pairs"], spec["first_task_number"], split=split)
     if not cases or panel_digest(cases) != spec["cases_sha256"]:
-        raise ValueError(f"{manifest}: development panel digest does not match.")
+        name = "development" if split == "validation" else "holdout"
+        raise ValueError(f"{manifest}: {name} panel digest does not match.")
     return cases
+
+
+def load_development_panel(manifest: Path = DEVELOPMENT_PANEL) -> list[FeedCase]:
+    return _load_panel(manifest, "validation")
+
+
+def load_holdout_panel(manifest: Path = HOLDOUT_PANEL) -> list[FeedCase]:
+    return _load_panel(manifest, "test")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--manifest", type=Path, default=DEVELOPMENT_PANEL)
-    cases = load_development_panel(parser.parse_args().manifest)
+    parser.add_argument("--manifest", type=Path)
+    parser.add_argument("--holdout", action="store_true", help="Verify the frozen test panel.")
+    args = parser.parse_args()
+    cases = (
+        load_holdout_panel(args.manifest or HOLDOUT_PANEL)
+        if args.holdout
+        else load_development_panel(args.manifest or DEVELOPMENT_PANEL)
+    )
     print(
         json.dumps(
             {

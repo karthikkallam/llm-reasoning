@@ -29,6 +29,7 @@ jobs:
       - run: uv run --no-sync llm-reasoning smoke
       - run: uv run --no-sync python -m llm_reasoning.study.benchmark verify
       - run: uv run --no-sync llm-reasoning verify --data data/v3
+      - run: uv run --no-sync python -m llm_reasoning.study.feed_panel --holdout
       - name: Replay and regrade the feed experiments
         run: |
           uv run --no-sync python -m llm_reasoning.study.feed_pilot results/feed-recovery/pilot --verify

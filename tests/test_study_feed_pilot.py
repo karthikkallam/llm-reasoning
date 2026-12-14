@@ -6,12 +6,16 @@ import pytest
 from llm_reasoning.study.audit_feed import summarize_retries
 from llm_reasoning.study.benchmark import StudyBenchmark
 from llm_reasoning.study.evaluate import answer_for_training, demonstration
-from llm_reasoning.study.feed_panel import load_development_panel
+from llm_reasoning.study.feed_panel import load_development_panel, load_holdout_panel
 from llm_reasoning.study.feed_pilot import (
     DEMO_ID,
+    DEMONSTRATION_ARMS,
     SavedGenerations,
+    cents_accuracy_difference,
+    comparison_settings,
     conversion_demonstration,
     evaluate_trial,
+    verify_holdout_protocol,
     verify_trial,
 )
 
@@ -129,3 +133,29 @@ def test_demonstration_arm_uses_the_same_retry_edit():
     assert trial["metadata_edit"]["applied"] is True
     assert summarize_retries([trial])["first_retry_retrieved"] == 1
     verify_trial(trial | {"generations": generations}, case, (), "conversion_demo")
+
+
+def test_holdout_uses_the_selected_development_settings():
+    settings, _ = comparison_settings(load_holdout_panel(), DEMONSTRATION_ARMS)
+    assert verify_holdout_protocol(settings)["draws"] == 10000
+
+    changed = settings | {"conversion_context_sha256": "0" * 64}
+    with pytest.raises(ValueError, match="selected protocol changed conversion_context_sha256"):
+        verify_holdout_protocol(changed)
+
+
+def test_paired_cents_interval_resamples_paths_and_excludes_rename_controls():
+    cases = [case for case in load_holdout_panel() if case.pair_id < 4]
+    trials = {}
+    for case in cases:
+        for arm in DEMONSTRATION_ARMS:
+            success = arm == "conversion_demo"
+            if case.row.group != "rename_only" and case.pair_id >= 2:
+                success = not success
+            trials[case.row.id, arm] = {"grade": {"success": success}}
+
+    effect = cents_accuracy_difference(trials, cases, draws=10000, seed=23)
+    assert effect["cases"] == 8
+    assert effect["paths"] == 4
+    assert effect["difference_pp"] == 0.0
+    assert effect["ci95_pp"] == [-100.0, 100.0]

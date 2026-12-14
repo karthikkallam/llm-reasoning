@@ -5,11 +5,13 @@ import hashlib
 import json
 import math
 import platform
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Sequence
 from dataclasses import asdict
 from pathlib import Path
 from statistics import median
+
+import numpy as np
 
 from ..agent import MAX_CALLS, MAX_TURNS, Backend, Generation, Message, qwen_generation, run_agent
 from ..backends import select_device
@@ -22,13 +24,20 @@ from .audit_feed import RETRY_ERRORS, summarize_retries
 from .benchmark import HOLDOUT_ROOT, Procedure, StudyBenchmark, StudyRow
 from .calculators import STUDY_SCHEMAS, ReadArgs
 from .evaluate import CONDITIONS, answer_for_training, demonstration
-from .feed_panel import FeedCase, load_development_panel, panel_digest
+from .feed_panel import (
+    HOLDOUT_PANEL,
+    FeedCase,
+    load_development_panel,
+    load_holdout_panel,
+    panel_digest,
+)
 from .models import CHECKPOINTS, Sampling, StudyBackend, checkpoint_dtype
 from .problems import quote_feed_problem
 from .trace import answer_from_trace, independently_grade
 
 ARMS = ("native", "copy_metadata")
 DEMONSTRATION_ARMS = ("copy_metadata", "conversion_demo")
+CONVERSION_RESULTS = Path("results/feed-recovery/conversion")
 DEMO_ID = "train-revision-012"
 TOKEN_BUDGET = 640
 SEED = 42
@@ -189,7 +198,11 @@ def reports_cents_as_dollars(trial: dict) -> bool:
 
 
 def summarize(
-    trials: dict[tuple[str, str], dict], cases: Sequence[FeedCase], arms: tuple[str, str] = ARMS
+    trials: dict[tuple[str, str], dict],
+    cases: Sequence[FeedCase],
+    arms: tuple[str, str] = ARMS,
+    *,
+    holdout: bool = False,
 ) -> dict:
     groups = {
         "requires_cents": [case for case in cases if case.row.group != "rename_only"],
@@ -231,6 +244,15 @@ def summarize(
                         if edit["executed"]
                     )
                 )
+                if holdout:
+                    metrics[arm]["proposed_metadata_correct"] = sum(
+                        edit["executed"]
+                        and all(
+                            edit["original_arguments"].get(key) == edit["amended_arguments"][key]
+                            for key in ("series", "unit")
+                        )
+                        for edit in records
+                    )
         treatment_label = "copy" if arms == ARMS else arms[1]
         summary[group] = metrics | {
             "metadata_edits_applied": applied[arms[1]] if arms == ARMS else applied,
@@ -244,34 +266,57 @@ def summarize(
     return summary
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("output", type=Path)
-    parser.add_argument("--model-path", type=Path)
-    parser.add_argument("--adapter", type=Path)
-    parser.add_argument("--device", choices=("auto", "mps", "cpu"), default="auto")
-    parser.add_argument("--pairs", type=int, help="Use the first N pairs for a hardware smoke run.")
-    parser.add_argument(
-        "--compare-demo",
-        action="store_true",
-        help="Compare demonstrations with retry editing fixed.",
-    )
-    parser.add_argument(
-        "--verify", action="store_true", help="Replay a complete run without a model."
-    )
-    args = parser.parse_args()
+def cents_accuracy_difference(
+    trials: dict[tuple[str, str], dict], cases: Sequence[FeedCase], *, draws: int, seed: int
+) -> dict:
+    paths = defaultdict(list)
+    for case in cases:
+        if case.row.group == "rename_only":
+            continue
+        control, treatment = (
+            int(trials[case.row.id, arm]["grade"]["success"]) for arm in DEMONSTRATION_ARMS
+        )
+        paths[case.pair_id].append(treatment - control)
+    effects = np.array([np.mean(paths[path]) for path in sorted(paths)])
+    rng = np.random.default_rng(seed)
+    samples = rng.choice(effects, size=(draws, len(effects)), replace=True).mean(axis=1) * 100
+    return {
+        "cases": sum(len(rows) for rows in paths.values()),
+        "paths": len(effects),
+        "difference_pp": float(effects.mean() * 100),
+        "ci95_pp": np.percentile(samples, [2.5, 97.5]).tolist(),
+        "bootstrap_draws": draws,
+        "bootstrap_seed": seed,
+    }
 
-    cases = load_development_panel()
-    if args.pairs is not None:
-        if not 1 <= args.pairs <= len({case.pair_id for case in cases}):
-            parser.error("--pairs is outside the development panel.")
-        cases = [case for case in cases if case.pair_id < args.pairs]
+
+def verify_holdout_protocol(settings: dict, manifest: Path = HOLDOUT_PANEL) -> dict:
+    spec = json.loads(manifest.read_text(encoding="utf-8"))
+    selection = spec["development_result"]
+    if selection["candidate"] != DEMONSTRATION_ARMS[1]:
+        raise ValueError(f"{manifest}: expected the selected cents demonstration.")
+    for name in ("settings", "summary"):
+        if digest_file(CONVERSION_RESULTS / f"{name}.json") != selection[f"{name}_sha256"]:
+            raise ValueError(f"{manifest}: development {name} checksum differs.")
+    previous = json.loads((CONVERSION_RESULTS / "settings.json").read_text(encoding="utf-8"))
+    changed = {
+        key
+        for key, value in previous.items()
+        if key not in {"panel_sha256", "task_ids", "runtime"} and settings.get(key) != value
+    }
+    if changed:
+        raise ValueError(f"{manifest}: the selected protocol changed {', '.join(sorted(changed))}.")
+    return spec["bootstrap"]
+
+
+def comparison_settings(
+    cases: Sequence[FeedCase], arms: tuple[str, str]
+) -> tuple[dict, dict[str, list[Message]]]:
     benchmark = StudyBenchmark(HOLDOUT_ROOT)
     row = next(row for row in benchmark.tasks("train") if row.id == DEMO_ID)
     procedure = benchmark.procedures("train")[DEMO_ID]
     reference = benchmark.references("train")[DEMO_ID]
     shots = demonstration(row.prompt, procedure.events, answer_for_training(reference))
-    arms = DEMONSTRATION_ARMS if args.compare_demo else ARMS
     demonstrations = dict.fromkeys(arms, shots)
     lock = json.loads(Path("configs/v3/heldout-lock.json").read_text(encoding="utf-8"))
     adapter_sha = next(arm["adapter_sha256"] for arm in lock["arms"] if arm["label"] == "sft-17b")
@@ -291,13 +336,50 @@ def main() -> None:
         "thinking": False,
         "seed": SEED,
     }
-    if args.compare_demo:
+    if arms == DEMONSTRATION_ARMS:
         demonstrations["conversion_demo"] = conversion_demonstration(row, procedure, reference)
         conversion_context = [context[0], demonstrations["conversion_demo"], context[2]]
         settings["comparison"] = "conversion_demonstration"
         settings["conversion_context_sha256"] = hashlib.sha256(
             json_line(conversion_context).encode()
         ).hexdigest()
+    return settings, demonstrations
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--model-path", type=Path)
+    parser.add_argument("--adapter", type=Path)
+    parser.add_argument("--device", choices=("auto", "mps", "cpu"), default="auto")
+    parser.add_argument("--pairs", type=int, help="Use the first N pairs for a hardware smoke run.")
+    parser.add_argument(
+        "--compare-demo",
+        action="store_true",
+        help="Compare demonstrations with retry editing fixed.",
+    )
+    parser.add_argument(
+        "--holdout",
+        action="store_true",
+        help="Run the selected comparison on the frozen test panel.",
+    )
+    parser.add_argument(
+        "--verify", action="store_true", help="Replay a complete run without a model."
+    )
+    args = parser.parse_args()
+
+    if args.holdout and args.pairs is not None:
+        parser.error("--pairs is only available for development runs.")
+    cases = load_holdout_panel() if args.holdout else load_development_panel()
+    if args.pairs is not None:
+        if not 1 <= args.pairs <= len({case.pair_id for case in cases}):
+            parser.error("--pairs is outside the development panel.")
+        cases = [case for case in cases if case.pair_id < args.pairs]
+    arms = DEMONSTRATION_ARMS if args.compare_demo or args.holdout else ARMS
+    settings, demonstrations = comparison_settings(cases, arms)
+    bootstrap = verify_holdout_protocol(settings) if args.holdout else None
+    if bootstrap is not None:
+        settings["holdout_manifest_sha256"] = digest_file(HOLDOUT_PANEL)
     settings_path = args.output / "settings.json"
     if args.verify:
         actual = json.loads(settings_path.read_text(encoding="utf-8"))
@@ -308,7 +390,7 @@ def main() -> None:
 
         if args.adapter is None or args.model_path is None:
             parser.error("Provide --model-path and --adapter for inference.")
-        if digest_file(args.adapter / "adapter_model.safetensors") != adapter_sha:
+        if digest_file(args.adapter / "adapter_model.safetensors") != settings["adapter_sha256"]:
             raise ValueError("Expected the released V3 1.7B supervised adapter.")
         device = select_device(args.device)
         settings["runtime"] = {
@@ -364,7 +446,9 @@ def main() -> None:
             write_json(traces_path, list(trials.values()))
             print(f"{len(trials)}/{len(expected)} {case.row.id} {arm}", flush=True)
 
-    summary = summarize(trials, cases, arms)
+    summary = summarize(trials, cases, arms, holdout=args.holdout)
+    if bootstrap is not None:
+        summary["cents_accuracy_difference"] = cents_accuracy_difference(trials, cases, **bootstrap)
     summary_path = args.output / "summary.json"
     if args.verify:
         if json.loads(summary_path.read_text(encoding="utf-8")) != summary:

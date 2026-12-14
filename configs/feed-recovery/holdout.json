@@ -1,0 +1,17 @@
+{
+  "bootstrap": {
+    "draws": 10000,
+    "seed": 2026121402
+  },
+  "cases_sha256": "ba66eddb338181c66b8c08b30d4f349f69552ec892dadbb50383dec690dc5b9b",
+  "development_result": {
+    "candidate": "conversion_demo",
+    "commit": "7c43c66594a61407a796c9dbc2f69dd101293ede",
+    "settings_sha256": "98fd0e12ec0e0edf8e2a180e276f97940af9cf0dd8d1200c503e1097092d2f6e",
+    "summary_sha256": "1d5127421fa211ff40c2c7c7ce90086a22a9a2c7ef3c46bd26c1fc5a15b099e1"
+  },
+  "first_task_number": 10000,
+  "pairs": 32,
+  "seed": 2026121401,
+  "split": "test"
+}

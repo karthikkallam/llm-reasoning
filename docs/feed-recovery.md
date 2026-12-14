@@ -96,3 +96,19 @@ The Linux CPU attempt reached the 160-minute job limit with 61 episodes saved. A
 ```sh
 uv run --no-sync python -m llm_reasoning.study.feed_pilot results/feed-recovery/conversion --compare-demo --verify
 ```
+
+## Frozen conversion holdout
+
+The development result selected the cents demonstration before the holdout was generated. The holdout uses 32 fresh price paths, split evenly between daily and weekly closes. Each path has a rename-only, unit-only, and rename-and-unit case with the same prices and prompt. Tests check that task IDs, prompts, and stored feed prices are disjoint from development and the released benchmark splits. The manifest records the new seed, the task and answer digest, and the checksums of the published settings and summary that selected the example. [Holdout manifest](../configs/feed-recovery/holdout.json), [Development summary](../results/feed-recovery/conversion/summary.json)
+
+Compare the original and cents demonstrations on all 96 cases with the selected checkpoint, greedy decoding, and the same retry edit in both arms. The primary result is the paired difference in exact-answer accuracy on the 64 cases requiring cents. Estimate a 95% percentile interval from 10,000 resamples of the 32 price paths. Each draw of a path carries both cents variants and both arms together. Report rename controls, proposal accuracy for both the series and unit before editing, successful first retries, edits used, unconverted closes, and median episode latency. Missing calls and answers count in the full case denominators.
+
+Verify the freeze on CPU, then use the model and adapter from the pilot setup for the matched run. The same output directory can resume an interrupted run with its recorded settings.
+
+```sh
+uv run --no-sync python -m llm_reasoning.study.feed_panel --holdout
+uv run --no-sync python -m llm_reasoning.study.feed_pilot runs/feed-recovery/holdout \
+  --holdout --device mps --model-path models/qwen3-1.7b \
+  --adapter runs/v3/artifacts/sft-tools-1536-42/adapter
+uv run --no-sync python -m llm_reasoning.study.feed_pilot runs/feed-recovery/holdout --holdout --verify
+```
